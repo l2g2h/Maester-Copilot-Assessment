@@ -1,0 +1,9 @@
+{
+  "Id": "COPILOT.Readiness",
+  "Name": "Microsoft 365 Copilot readiness",
+  "Source": "Custom",
+  "Tags": [
+    "CopilotReadiness"
+  ],
+  "RequiresMaester": "3.0"
+}
