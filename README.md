@@ -70,6 +70,23 @@ By default it also shows Maester's own detailed progress messages, so a slow ste
 
 Tests whose service is not connected are reported as Skipped, with the reason.
 
+### Tests that read exported reports
+
+Some checks read a file you export from a Microsoft admin center, because the data cannot be read during a run. Make a folder named `Evidence` in the folder you run from and save the exports there; any file name works.
+
+```powershell
+New-Item -ItemType Directory -Path .\Evidence -Force
+.\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1
+.\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1 -EvidencePath 'D:\Exports\Fabrikam'
+```
+
+| Export | Where to get it |
+| --- | --- |
+| Microsoft 365 Copilot readiness report | Microsoft 365 admin center > Reports > Usage > Microsoft Copilot > Readiness tab > Export |
+| Microsoft 365 Copilot usage report | Microsoft 365 admin center > Reports > Usage > Microsoft Copilot > Usage tab > Export |
+
+Step 4 prints the evidence folder and how many .csv files it holds. A check whose export is missing gives **Investigate** and lists the steps to export it. These checks need no sign-in, so they also run with `-SkipConnect`.
+
 ### If Security & Compliance does not connect
 
 On some PCs the Windows sign-in window for Security & Compliance never opens and the sign-in table shows `Security & Compliance  Failed  Unknown Status: Unexpected`. The script then tries once more through the browser by itself. If you connect by hand (`Connect-IPPSSession -DisableWAM`), run the script afterwards with `-SkipConnect`; it clears Maester's remembered session list first, so the new connection is seen.
@@ -82,6 +99,7 @@ The end of the run and the top of `summary.md` name any service that did not con
 | --- | --- |
 | `-Service` | Services to sign in to. Default: Graph. |
 | `-OutputPath` | Where the run folders go. Default: `Output` in the current folder. |
+| `-EvidencePath` | Folder with the files exported from the admin centers. Default: `Evidence` in the current folder. |
 | `-MaesterPath` | Path to Maester.psd1 or to a clone of Maester. |
 | `-TenantId` | Tenant to sign in to. |
 | `-SharePointClientId`, `-SharePointAdminUrl` | For the SharePoint sign-in. |
@@ -103,7 +121,7 @@ cd ..
 
 ## Keep results out of GitHub
 
-The `Output` folder holds data from the tenant: user names, site addresses, policy names. Never commit it. This repository's `.gitignore` leaves out `Output/`, but run the script from a working folder outside the clone anyway.
+The `Output` folder holds data from the tenant: user names, site addresses, policy names. The `Evidence` folder holds the exported reports, which name users. Never commit either. This repository's `.gitignore` leaves out `Output/` and `Evidence/`, but run the script from a working folder outside the clone anyway.
 
 ## Licence
 

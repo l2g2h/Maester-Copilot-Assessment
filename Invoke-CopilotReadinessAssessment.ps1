@@ -22,6 +22,13 @@ repository; the installed Maester module. Version 3.0 or later is needed.
 .PARAMETER OutputPath
 Folder that receives the run folders. Default: Output in the current folder.
 
+.PARAMETER EvidencePath
+Folder that holds the files exported from the Microsoft admin centers (the Copilot readiness and
+usage reports, for example). Default: Evidence in the current folder. The tests that read an export
+look only here; a file is recognised by its column headings, so its name does not matter. A test
+whose export is missing gives Investigate with the steps to export it. The folder is never written
+to. Like the results, the exports hold tenant data: keep them out of any repository.
+
 .PARAMETER MaesterPath
 Path to Maester.psd1, or to a clone of Maester (its powershell\Maester.psd1 is used).
 
@@ -78,6 +85,7 @@ Also runs the tests that need Exchange Online and Security & Compliance PowerShe
 [CmdletBinding()]
 param(
     [string] $OutputPath = (Join-Path (Get-Location) 'Output'),
+    [string] $EvidencePath = (Join-Path (Get-Location) 'Evidence'),
     [string] $MaesterPath,
     [string[]] $Service = @('Graph'),
     [string] $SharePointClientId,
@@ -216,7 +224,25 @@ $notConnected = @($connected.Keys | Where-Object { -not $connected[$_] })
 
 # ---- Run the pack ----
 Write-Step "Step 4 of 5: running the pack in $packPath"
-$rows = @(Invoke-MtTest -Path $packPath -Verbose:$detail)
+
+# The evidence folder reaches the pack as its setting CopilotReadiness.EvidencePath. Giving Maester a
+# configuration makes it stop looking for config files, so a maester-config.json in the current folder
+# is passed along first and the setting is laid over it.
+$evidenceFolder = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($EvidencePath)
+$evidenceFiles = @()
+if (Test-Path -LiteralPath $evidenceFolder -PathType Container) {
+    $evidenceFiles = @(Get-ChildItem -LiteralPath $evidenceFolder -Filter '*.csv' -File)
+    Write-Host "  Evidence folder: $evidenceFolder ($($evidenceFiles.Count) .csv file(s))"
+}
+else {
+    Write-Host "  Evidence folder: $evidenceFolder does not exist. The tests that read portal exports will give Investigate with the steps to export each file." -ForegroundColor Yellow
+}
+$runConfig = @()
+$localConfig = Join-Path (Get-Location) 'maester-config.json'
+if (Test-Path -LiteralPath $localConfig -PathType Leaf) { $runConfig += $localConfig }
+$runConfig += @{ GlobalSettings = @{ 'CopilotReadiness.EvidencePath' = $evidenceFolder } }
+
+$rows = @(Invoke-MtTest -Path $packPath -Config $runConfig -Verbose:$detail)
 if ($ExcludeManual) { $rows = @($rows | Where-Object { @($_.Tag) -notcontains 'Manual' }) }
 if ($rows.Count -eq 0) { throw 'The pack returned no results. Run Test-MtPack on the pack folder to see why.' }
 
@@ -247,6 +273,8 @@ $lines = [System.Collections.Generic.List[string]]::new()
 $lines.Add('# Microsoft 365 Copilot readiness: run summary')
 $lines.Add('')
 $lines.Add("Run: $(Get-Date -Format 'yyyy-MM-dd HH:mm'). Maester $($maester.Version). Services asked for: $($Service -join ', ').")
+$lines.Add('')
+$lines.Add("Evidence folder: $($evidenceFiles.Count) .csv file(s) found.")
 if ($notConnected.Count -gt 0) {
     $lines.Add('')
     $lines.Add("**Not connected: $($notConnected -join ', ').** The tests that need these services were skipped; this run is incomplete for them.")

@@ -4,7 +4,7 @@
   "Guid": "813bc917-67b8-406a-b60f-b723b0ff1946",
   "Name": "Microsoft 365 Copilot readiness",
   "Description": "Checks whether a Microsoft 365 tenant is ready for Microsoft 365 Copilot: licensing and prerequisites, identity, data security, Copilot administration and adoption.",
-  "Version": "0.1.0",
+  "Version": "0.2.0",
   "Publisher": "l2g2h",
   "License": "MIT",
   "RequiresMaester": ">=3.0",
@@ -31,6 +31,13 @@
     "TenantWrites": [],
     "Network": [],
     "Modules": []
+  },
+  "Settings": {
+    "CopilotReadiness.EvidencePath": {
+      "Type": "string",
+      "Default": "",
+      "Description": "Folder that holds the files exported from the Microsoft admin centers. Empty means the folder Evidence in the current folder."
+    }
   },
   "Categories": [
     "Microsoft 365",
