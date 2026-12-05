@@ -1,4 +1,6 @@
-# Run results hold tenant data and must never be committed.
+# Run results and exported reports hold tenant data and must never be committed.
 Output/
 output/
+Evidence/
+evidence/
 test-results/
