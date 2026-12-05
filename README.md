@@ -1,60 +1,49 @@
-# Microsoft 365 Copilot readiness
+# Maester Copilot Assessment
 
-A [Maester Pack](https://maester.dev/docs/packs) that checks whether a Microsoft 365 tenant is ready for Microsoft 365 Copilot.
+A [Maester Pack](https://maester.dev/docs/packs) that checks whether a Microsoft 365 tenant is ready for Microsoft 365 Copilot, and a script that runs it and saves the results.
 
-Status: in development, and not yet run against a real tenant. 27 tests so far. The planned checks cover licensing and prerequisites, identity and access, device, app and network readiness, data security and governance, Copilot administration and agents, and adoption.
+Status: in development, and not yet run against a real tenant.
 
-## Install
+## What is here
 
-```powershell
-Install-MtPack l2g2h/Maester-Copilot-Assessment
-```
-
-Installing needs a release of this repository; until there is one, download the repository and run it from its folder.
-
-## Run it from its folder
-
-```powershell
-Connect-Maester
-Test-MtPack .
-Invoke-MtTest -Path .
-```
-
-## Tests
-
-Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity and access, 3xxx device, app and network readiness, 4xxx data security and governance, 5xxx Copilot administration and agents, 6xxx adoption and operating model.
-
-| ID | Title |
+| Path | What it is |
 | --- | --- |
-| MP.COPILOT.1001 | Purchased Microsoft 365 Copilot licences are assigned. |
-| MP.COPILOT.1005 | Microsoft 365 Apps is not licensed per device where Copilot is used. |
-| MP.COPILOT.1006 | Copilot licensed users have an Exchange Online mailbox. |
-| MP.COPILOT.1007 | Copilot-related features included in the tenant's subscriptions. (Information.) |
-| MP.COPILOT.2001 | Multifactor authentication is required for all users. (Runs Maester's MT.1007.) |
-| MP.COPILOT.2002 | Legacy authentication is blocked. (Runs Maester's CISA.MS.AAD.1.1.) |
-| MP.COPILOT.2003 | The number of Global Administrators is small. (Runs Maester's CISA.MS.AAD.7.1.) |
-| MP.COPILOT.2004 | Number of guest accounts in the directory. (Information.) |
-| MP.COPILOT.2006 | All member users are registered for multifactor authentication. (Runs Maester's CIS.M365.5.2.3.4.) |
-| MP.COPILOT.2007 | Highly privileged roles are not held permanently. (Runs Maester's CISA.MS.AAD.7.4.) |
-| MP.COPILOT.2008 | Guest access, guest invitations and user consent to apps are restricted. (Runs Maester's CISA.MS.AAD.8.1, 8.2 and 5.2.) |
-| MP.COPILOT.2009 | No Copilot licensed user is flagged as at risk. |
-| MP.COPILOT.4008 | External sharing of SharePoint and OneDrive is limited. (Runs Maester's CISA.MS.SHAREPOINT.1.1 and 1.2.) |
-| MP.COPILOT.4009 | The default sharing link is for specific people. (Runs Maester's CISA.MS.SHAREPOINT.2.1.) |
-| MP.COPILOT.4010 | Sites that use Restricted Content Discovery. (Information.) |
-| MP.COPILOT.4011 | Restricted access control and site lifecycle policies are reviewed. (Manual.) |
-| MP.COPILOT.4012 | Sensitivity labels are published. (Runs Maester's MT.1173 and CIS.M365.3.3.1.) |
-| MP.COPILOT.4013 | SharePoint sites carry a sensitivity label. |
-| MP.COPILOT.4014 | Data loss prevention policies are enabled. (Runs Maester's CIS.M365.3.2.1.) |
-| MP.COPILOT.4015 | A data loss prevention policy covers Microsoft 365 Copilot. (Runs Maester's MT.1175.) |
-| MP.COPILOT.4016 | Automatic sensitivity labelling is enforced. |
-| MP.COPILOT.4018 | Few SharePoint sites are inactive and still hold content. |
-| MP.COPILOT.4019 | A retention policy covers Copilot interactions. (Runs Maester's MT.1176.) |
-| MP.COPILOT.4020 | SharePoint storage on sites with no sensitivity label. (Information.) |
-| MP.COPILOT.4021 | The unified audit log is on. (Runs Maester's MT.1172.) |
-| MP.COPILOT.4024 | An Insider Risk Management policy covers risky use of AI. (Runs Maester's MT.1174.) |
-| MP.COPILOT.5001 | The AI Administrator role is assigned to at least one person. |
+| `copilot-readiness/` | The pack: manifest, tests and helpers. Its [README](copilot-readiness/README.md) lists every test. |
+| `Invoke-CopilotReadinessAssessment.ps1` | Runs the pack and writes the results to an `Output` folder. |
 
-Pass marks that are not a Microsoft limit are this pack's own conventions and are stated in each test's guide.
+The script sits outside the pack folder because a Maester pack may contain only function definitions.
+
+## Run it
+
+You need PowerShell 7.4 or later, the Microsoft.Graph.Authentication module, and Maester 3.0 or later.
+
+Put this repository and a copy of Maester side by side in a working folder, then run the script from that folder:
+
+```powershell
+cd C:\Work\Assessment
+.\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1
+```
+
+The script loads Maester (a folder named `maester-secure-score` or `maester` in the working folder, or the installed module, or the path given with `-MaesterPath`), signs in to Microsoft Graph, runs the pack and writes:
+
+```
+C:\Work\Assessment\Output\<yyyyMMdd-HHmmss>\results.json
+                                              results.csv
+                                              summary.md
+```
+
+More services, more tests:
+
+```powershell
+.\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1 -Service Graph, ExchangeOnline, SecurityCompliance
+.\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1 -Service Graph, ExchangeOnline, SecurityCompliance, SharePointOnline -SharePointClientId '<client ID>'
+```
+
+Tests whose service is not connected are reported as Skipped. `Get-Help .\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1 -Full` lists every option.
+
+## Keep results out of GitHub
+
+The `Output` folder holds data from the tenant: user names, site addresses, policy names. Never commit it. This repository's `.gitignore` leaves out `Output/`, but run the script from a working folder outside the clone anyway.
 
 ## Licence
 

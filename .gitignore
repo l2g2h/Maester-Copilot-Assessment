@@ -1,0 +1,4 @@
+# Run results hold tenant data and must never be committed.
+Output/
+output/
+test-results/
