@@ -70,6 +70,12 @@ By default it also shows Maester's own detailed progress messages, so a slow ste
 
 Tests whose service is not connected are reported as Skipped, with the reason.
 
+### If Security & Compliance does not connect
+
+On some PCs the Windows sign-in window for Security & Compliance never opens and the sign-in table shows `Security & Compliance  Failed  Unknown Status: Unexpected`. The script then tries once more through the browser by itself. If you connect by hand (`Connect-IPPSSession -DisableWAM`), run the script afterwards with `-SkipConnect`; it clears Maester's remembered session list first, so the new connection is seen.
+
+The end of the run and the top of `summary.md` name any service that did not connect, so a run with skipped tests is not mistaken for a complete one.
+
 ### Options
 
 | Option | What it does |

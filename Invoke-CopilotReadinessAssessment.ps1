@@ -173,6 +173,35 @@ if (-not $SkipConnect) {
 }
 else { Write-Step 'Step 3 of 5: sign-in skipped (-SkipConnect); using the connections this session already has' }
 
+# ---- Security & Compliance: clear Maester's stale session list, and retry through the browser ----
+# Maester remembers the list of Exchange sessions for the whole session. A list taken before Security &
+# Compliance connected keeps saying "not connected", so it is cleared before anything is checked.
+$wantsCompliance = @($Service | Where-Object { $_ -in 'SecurityCompliance', 'All' }).Count -gt 0
+if ($wantsCompliance -and (Get-Command -Name Clear-MtExoCache -ErrorAction SilentlyContinue)) {
+    Clear-MtExoCache
+    $complianceOk = $false
+    try { $complianceOk = [bool](Test-MtConnection -Service SecurityCompliance -ErrorAction Stop) } catch { $complianceOk = $false }
+    $ipps = Get-Command -Name Connect-IPPSSession -ErrorAction SilentlyContinue
+    if (-not $complianceOk -and -not $SkipConnect -and -not $UseDeviceCode -and $ipps -and $ipps.Parameters.ContainsKey('DisableWAM')) {
+        # The Windows sign-in window for Security & Compliance sometimes never opens ("Error Acquiring Token ...
+        # Operation did not start in the allotted time"). The Exchange module can sign in through the browser instead.
+        Write-Host '         Security & Compliance did not connect through the Windows sign-in window. Trying again through the browser (a browser tab opens)...' -ForegroundColor Yellow
+        try {
+            Connect-IPPSSession -DisableWAM -ShowBanner:$false -ErrorAction Stop -Verbose:$detail
+            # The Security & Compliance session brings its own Get-AdminAuditLogConfig, which does not report the
+            # tenant's audit setting. Put the Exchange Online one back, as Connect-Maester does after it connects.
+            $sessions = @(Get-ConnectionInformation)
+            $exchangeModules = @($sessions | Where-Object { $_.IsEopSession -ne $true -and $_.State -eq 'Connected' } | ForEach-Object { $_.ModuleName })
+            if ($exchangeModules.Count -gt 0) {
+                Remove-Item -Path 'Function:\Get-AdminAuditLogConfig' -Force -ErrorAction SilentlyContinue
+                $exchangeModules | Import-Module -Function 'Get-AdminAuditLogConfig' | Out-Null
+            }
+        }
+        catch { Write-Host "         The browser sign-in to Security & Compliance failed too: $($_.Exception.Message)" -ForegroundColor Red }
+        Clear-MtExoCache
+    }
+}
+
 # ---- Report which services are really connected ----
 $connected = [ordered]@{}
 foreach ($name in $Service) {
