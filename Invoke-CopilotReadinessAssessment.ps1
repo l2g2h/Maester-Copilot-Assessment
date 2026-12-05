@@ -173,6 +173,18 @@ if (-not $SkipConnect) {
 }
 else { Write-Step 'Step 3 of 5: sign-in skipped (-SkipConnect); using the connections this session already has' }
 
+# ---- Report which services are really connected ----
+$connected = [ordered]@{}
+foreach ($name in $Service) {
+    if ($name -eq 'All') { continue }
+    $ok = $false
+    try { $ok = [bool](Test-MtConnection -Service $name -ErrorAction Stop) } catch { $ok = $false }
+    $connected[$name] = $ok
+    if ($ok) { Write-Host "         ${name}: connected" }
+    else { Write-Host "         ${name}: NOT connected. Its tests will be skipped. Look at the sign-in table above for the reason." -ForegroundColor Yellow }
+}
+$notConnected = @($connected.Keys | Where-Object { -not $connected[$_] })
+
 # ---- Run the pack ----
 Write-Step "Step 4 of 5: running the pack in $packPath"
 $rows = @(Invoke-MtTest -Path $packPath -Verbose:$detail)
@@ -206,6 +218,10 @@ $lines = [System.Collections.Generic.List[string]]::new()
 $lines.Add('# Microsoft 365 Copilot readiness: run summary')
 $lines.Add('')
 $lines.Add("Run: $(Get-Date -Format 'yyyy-MM-dd HH:mm'). Maester $($maester.Version). Services asked for: $($Service -join ', ').")
+if ($notConnected.Count -gt 0) {
+    $lines.Add('')
+    $lines.Add("**Not connected: $($notConnected -join ', ').** The tests that need these services were skipped; this run is incomplete for them.")
+}
 $lines.Add('')
 $lines.Add((($counts | ForEach-Object { "$($_.Name): $($_.Count)" }) -join ' | '))
 foreach ($area in ($flat | Group-Object Area | Sort-Object { ($_.Group | Select-Object -First 1).Id })) {
@@ -220,4 +236,5 @@ $lines | Set-Content -LiteralPath (Join-Path $runFolder 'summary.md') -Encoding 
 
 $flat | Format-Table Id, Result, Title -AutoSize | Out-Host
 Write-Host (($counts | ForEach-Object { "$($_.Name): $($_.Count)" }) -join ' | ')
+if ($notConnected.Count -gt 0) { Write-Host "Not connected: $($notConnected -join ', '). The tests that need these services were skipped." -ForegroundColor Yellow }
 Write-Step "Done. Results written to $runFolder"
