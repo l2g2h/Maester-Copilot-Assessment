@@ -45,8 +45,11 @@
         elseif ($outcome -eq 'Failed') { $failed++ }
         elseif ($outcome -eq 'Investigate') { $investigate++ }
         else {
-            $reason = "$testId ended as $outcome"
-            if ($detail) { $reason += ": $detail" }
+            # Maester's own reason often starts with the outcome word ("Skipped. Not connected ..."); do not say it twice.
+            $why = ($detail -replace "^\s*$([regex]::Escape($outcome))\.?\s*", '').Trim()
+            $reason = "$testId was $($outcome.ToLower())"
+            if ($outcome -notin 'Skipped', 'NotRun') { $reason = "$testId ended as $outcome" }
+            if ($why) { $reason += ": $why" }
             $notRun.Add($reason)
             continue
         }
@@ -54,7 +57,7 @@
     }
 
     if (($failed + $investigate + $passed) -eq 0) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason ("Maester's own test could not run. " + ($notRun -join ' | '))
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason ("Maester's own test could not run: " + ($notRun -join ' | '))
         return $null
     }
 
