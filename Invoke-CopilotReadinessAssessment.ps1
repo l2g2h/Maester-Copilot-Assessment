@@ -40,6 +40,10 @@ SharePoint admin URL, when it cannot be found automatically.
 .PARAMETER TenantId
 Tenant to sign in to. Optional.
 
+.PARAMETER UseDeviceCode
+Sign in to Microsoft Graph with a device code: the script prints a short code and a web address,
+and you sign in in any browser. Use it when no sign-in window appears and the sign-in times out.
+
 .PARAMETER SkipConnect
 Do not sign in; use the connections the session already has.
 
@@ -79,6 +83,7 @@ param(
     [string] $SharePointClientId,
     [string] $SharePointAdminUrl,
     [string] $TenantId,
+    [switch] $UseDeviceCode,
     [switch] $SkipConnect,
     [switch] $ExcludeManual,
     [switch] $Quiet,
@@ -160,8 +165,11 @@ if (-not $SkipConnect) {
     if ($TenantId) { $connect.TenantId = $TenantId }
     if ($SharePointClientId) { $connect.SharePointClientId = $SharePointClientId }
     if ($SharePointAdminUrl) { $connect.SharePointAdminUrl = $SharePointAdminUrl }
-    Write-Step "Step 3 of 5: signing in to $($Service -join ', ') (a browser window opens; look on the taskbar if you do not see it)"
+    if ($UseDeviceCode) { $connect.UseDeviceCode = $true }
+    $how = if ($UseDeviceCode) { 'a code and a web address are printed below; open the address in a browser and enter the code' } else { 'a sign-in window opens; look on the taskbar if you do not see it. If none appears and the sign-in times out, run again with -UseDeviceCode' }
+    Write-Step "Step 3 of 5: signing in to $($Service -join ', ') ($how)"
     Connect-Maester @connect -Verbose:$detail
+    if ($Service -contains 'Graph' -and -not (Get-MgContext)) { throw 'The sign-in to Microsoft Graph did not complete, so every test would be skipped. Run again; add -UseDeviceCode if no sign-in window appeared.' }
 }
 else { Write-Step 'Step 3 of 5: sign-in skipped (-SkipConnect); using the connections this session already has' }
 

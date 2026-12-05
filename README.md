@@ -43,7 +43,7 @@ The script works through five numbered steps and shows the seconds since it star
 
 1. Checks the modules, installing any that are missing.
 2. Loads Maester. From source files this can take a minute or more on Windows.
-3. Signs in to Microsoft Graph. A browser window opens; look on the taskbar if you do not see it.
+3. Signs in to Microsoft Graph. A browser window opens; look on the taskbar if you do not see it. If none appears and the sign-in times out after two minutes, run again with `-UseDeviceCode`.
 4. Runs the pack.
 5. Writes the results:
 
@@ -79,6 +79,7 @@ Tests whose service is not connected are reported as Skipped, with the reason.
 | `-MaesterPath` | Path to Maester.psd1 or to a clone of Maester. |
 | `-TenantId` | Tenant to sign in to. |
 | `-SharePointClientId`, `-SharePointAdminUrl` | For the SharePoint sign-in. |
+| `-UseDeviceCode` | Sign in with a printed code and web address. Use it when no sign-in window appears and the sign-in times out. |
 | `-SkipConnect` | Use the connections the session already has. |
 | `-SkipInstall` | Report missing modules, install nothing. |
 | `-ExcludeManual` | Leave out the manual checks. |
