@@ -1,0 +1,223 @@
+﻿#Requires -Version 7.4
+<#
+.SYNOPSIS
+Runs the Microsoft 365 Copilot readiness pack and writes the results to an Output folder.
+
+.DESCRIPTION
+Checks that the PowerShell modules it needs are installed and installs any that are missing (unless
+-SkipInstall), loads Maester, signs in (unless -SkipConnect), runs every test of this pack and writes the results
+to a new time-stamped folder under Output in the folder you run the script from:
+
+    <where you run it>\Output\<yyyyMMdd-HHmmss>\results.json
+                                                 results.csv
+                                                 summary.md
+
+The results hold data from the tenant (user names, site addresses). Keep the Output folder out of
+any repository; this repository's .gitignore already leaves it out.
+
+Maester is found in this order: -MaesterPath; a Maester module already loaded in the session; a
+folder named maester-secure-score or maester next to where you run the script or next to this
+repository; the installed Maester module. Version 3.0 or later is needed.
+
+.PARAMETER OutputPath
+Folder that receives the run folders. Default: Output in the current folder.
+
+.PARAMETER MaesterPath
+Path to Maester.psd1, or to a clone of Maester (its powershell\Maester.psd1 is used).
+
+.PARAMETER Service
+Services to sign in to. Graph is enough for the licensing and identity tests. Add ExchangeOnline and
+SecurityCompliance for the mailbox, label, DLP, retention, audit and Insider Risk tests, and
+SharePointOnline (with -SharePointClientId) for the SharePoint tests. Tests whose service is not
+connected are reported as Skipped.
+
+.PARAMETER SharePointClientId
+Client ID of the app registration used for the SharePoint (PnP PowerShell) sign-in.
+
+.PARAMETER SharePointAdminUrl
+SharePoint admin URL, when it cannot be found automatically.
+
+.PARAMETER TenantId
+Tenant to sign in to. Optional.
+
+.PARAMETER UseDeviceCode
+Sign in to Microsoft Graph with a device code: the script prints a short code and a web address,
+and you sign in in any browser. Use it when no sign-in window appears and the sign-in times out.
+
+.PARAMETER SkipConnect
+Do not sign in; use the connections the session already has.
+
+.PARAMETER ExcludeManual
+Leave out the manual checks (tag Manual).
+
+.PARAMETER Quiet
+Show only the numbered steps and the result table. Without it the script also shows the detailed
+progress messages of Maester and of the sign-in, so a slow step can be seen to be working.
+
+.PARAMETER SkipInstall
+Do not install missing PowerShell modules; stop and say which are missing instead. Without it the
+script installs what the chosen services need from the PowerShell Gallery, for the current user:
+Microsoft.Graph.Authentication (always), ExchangeOnlineManagement (ExchangeOnline or
+SecurityCompliance) and PnP.PowerShell (SharePointOnline).
+
+.EXAMPLE
+.\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1
+
+Signs in to Microsoft Graph and writes the results to .\Output\<time stamp>.
+
+.EXAMPLE
+.\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1 -Quiet
+
+The same run, showing only the five numbered steps and the result table.
+
+.EXAMPLE
+.\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1 -Service Graph, ExchangeOnline, SecurityCompliance
+
+Also runs the tests that need Exchange Online and Security & Compliance PowerShell.
+#>
+[CmdletBinding()]
+param(
+    [string] $OutputPath = (Join-Path (Get-Location) 'Output'),
+    [string] $MaesterPath,
+    [string[]] $Service = @('Graph'),
+    [string] $SharePointClientId,
+    [string] $SharePointAdminUrl,
+    [string] $TenantId,
+    [switch] $UseDeviceCode,
+    [switch] $SkipConnect,
+    [switch] $ExcludeManual,
+    [switch] $Quiet,
+    [switch] $SkipInstall
+)
+
+$ErrorActionPreference = 'Stop'
+$packPath = Join-Path $PSScriptRoot 'copilot-readiness'
+$detail = -not $Quiet
+$started = Get-Date
+
+function Write-Step {
+    # One line per stage, with the time since the start, so a slow stage is visible.
+    param([string] $Text)
+    $elapsed = [int]((Get-Date) - $started).TotalSeconds
+    Write-Host ("[{0,4}s] {1}" -f $elapsed, $Text) -ForegroundColor Cyan
+}
+
+# ---- Check the PowerShell modules the chosen services need ----
+Write-Step 'Step 1 of 5: checking required PowerShell modules'
+$needed = [ordered]@{ 'Microsoft.Graph.Authentication' = '2.27.0' }
+if (@($Service | Where-Object { $_ -in 'ExchangeOnline', 'SecurityCompliance', 'All' }).Count -gt 0) { $needed['ExchangeOnlineManagement'] = '3.0.0' }
+if (@($Service | Where-Object { $_ -in 'SharePointOnline', 'All' }).Count -gt 0) { $needed['PnP.PowerShell'] = '2.0.0' }
+$missing = [System.Collections.Generic.List[string]]::new()
+foreach ($name in $needed.Keys) {
+    $have = Get-Module -Name $name -ListAvailable | Sort-Object Version -Descending | Select-Object -First 1
+    if ($have -and $have.Version -ge [version]$needed[$name]) {
+        Write-Host "         $name $($have.Version): installed"
+        continue
+    }
+    $state = if ($have) { "version $($have.Version) is older than $($needed[$name])" } else { 'not installed' }
+    if ($SkipInstall) {
+        Write-Host "         ${name}: $state" -ForegroundColor Yellow
+        $missing.Add($name)
+        continue
+    }
+    Write-Host "         ${name}: $state. Installing for the current user from the PowerShell Gallery (this can take a few minutes)..." -ForegroundColor Yellow
+    try {
+        Install-Module -Name $name -MinimumVersion $needed[$name] -Scope CurrentUser -Force -AllowClobber -Verbose:$detail
+        Write-Host "         ${name}: installed"
+    }
+    catch {
+        Write-Host "         ${name}: could not be installed: $($_.Exception.Message)" -ForegroundColor Red
+        $missing.Add($name)
+    }
+}
+if ($missing.Count -gt 0) {
+    $commands = ($missing | ForEach-Object { "Install-Module $_ -Scope CurrentUser" }) -join '; '
+    throw "Missing PowerShell modules: $($missing -join ', '). Install them and run again: $commands"
+}
+
+# ---- Find and load Maester ----
+Write-Step 'Step 2 of 5: loading Maester (loading from source files can take a minute or more on Windows)'
+$manifest = $null
+if ($MaesterPath) {
+    $manifest = if (Test-Path -LiteralPath $MaesterPath -PathType Container) { Join-Path $MaesterPath 'powershell/Maester.psd1' } else { $MaesterPath }
+    if (-not (Test-Path -LiteralPath $manifest)) { throw "Maester was not found at '$manifest'." }
+}
+elseif (-not (Get-Module -Name Maester)) {
+    $roots = @((Get-Location).Path, (Split-Path -Parent $PSScriptRoot)) | Select-Object -Unique
+    foreach ($root in $roots) {
+        foreach ($name in 'maester-secure-score', 'maester') {
+            $candidate = Join-Path $root "$name/powershell/Maester.psd1"
+            if (-not $manifest -and (Test-Path -LiteralPath $candidate)) { $manifest = $candidate }
+        }
+    }
+}
+if ($manifest) { Write-Host "         from $manifest"; Import-Module $manifest -Force -Verbose:$detail }
+elseif (-not (Get-Module -Name Maester)) { Import-Module Maester -Verbose:$detail }
+
+$maester = Get-Module -Name Maester | Select-Object -First 1
+if (-not $maester) { throw 'Maester could not be loaded. Get a copy next to this repository (git clone https://github.com/maester365/maester) or pass -MaesterPath with the path to one.' }
+if ($maester.Version -lt [version]'3.0') { throw "This pack needs Maester 3.0 or later; version $($maester.Version) was loaded from $($maester.ModuleBase). Pass -MaesterPath with the path to a newer copy." }
+Write-Host "         Maester $($maester.Version) from $($maester.ModuleBase)"
+
+# ---- Sign in ----
+if (-not $SkipConnect) {
+    $connect = @{ Service = $Service; IncludePreview = $true }
+    if ($TenantId) { $connect.TenantId = $TenantId }
+    if ($SharePointClientId) { $connect.SharePointClientId = $SharePointClientId }
+    if ($SharePointAdminUrl) { $connect.SharePointAdminUrl = $SharePointAdminUrl }
+    if ($UseDeviceCode) { $connect.UseDeviceCode = $true }
+    $how = if ($UseDeviceCode) { 'a code and a web address are printed below; open the address in a browser and enter the code' } else { 'a sign-in window opens; look on the taskbar if you do not see it. If none appears and the sign-in times out, run again with -UseDeviceCode' }
+    Write-Step "Step 3 of 5: signing in to $($Service -join ', ') ($how)"
+    Connect-Maester @connect -Verbose:$detail
+    if ($Service -contains 'Graph' -and -not (Get-MgContext)) { throw 'The sign-in to Microsoft Graph did not complete, so every test would be skipped. Run again; add -UseDeviceCode if no sign-in window appeared.' }
+}
+else { Write-Step 'Step 3 of 5: sign-in skipped (-SkipConnect); using the connections this session already has' }
+
+# ---- Run the pack ----
+Write-Step "Step 4 of 5: running the pack in $packPath"
+$rows = @(Invoke-MtTest -Path $packPath -Verbose:$detail)
+if ($ExcludeManual) { $rows = @($rows | Where-Object { @($_.Tag) -notcontains 'Manual' }) }
+if ($rows.Count -eq 0) { throw 'The pack returned no results. Run Test-MtPack on the pack folder to see why.' }
+
+$flat = foreach ($row in ($rows | Sort-Object Id)) {
+    [pscustomobject][ordered]@{
+        Id           = $row.Id
+        Title        = $row.Title
+        Area         = $row.Area
+        Severity     = $row.Severity
+        Result       = "$($row.Result)"
+        ReasonCode   = $row.ReasonCode
+        ReasonDetail = "$($row.ReasonDetail)".Trim()
+        Detail       = "$($row.ResultDetail.TestResult)".Trim()
+        Tag          = (@($row.Tag) -join '; ')
+    }
+}
+
+# ---- Write the results ----
+Write-Step 'Step 5 of 5: writing the results'
+$runFolder = Join-Path $OutputPath (Get-Date -Format 'yyyyMMdd-HHmmss')
+New-Item -ItemType Directory -Path $runFolder -Force | Out-Null
+
+$flat | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $runFolder 'results.json') -Encoding utf8
+$flat | Export-Csv -LiteralPath (Join-Path $runFolder 'results.csv') -Encoding utf8
+
+$counts = $flat | Group-Object Result | Sort-Object Name
+$lines = [System.Collections.Generic.List[string]]::new()
+$lines.Add('# Microsoft 365 Copilot readiness: run summary')
+$lines.Add('')
+$lines.Add("Run: $(Get-Date -Format 'yyyy-MM-dd HH:mm'). Maester $($maester.Version). Services asked for: $($Service -join ', ').")
+$lines.Add('')
+$lines.Add((($counts | ForEach-Object { "$($_.Name): $($_.Count)" }) -join ' | '))
+foreach ($area in ($flat | Group-Object Area | Sort-Object { ($_.Group | Select-Object -First 1).Id })) {
+    $lines.Add('')
+    $lines.Add("## $($area.Name)")
+    $lines.Add('')
+    $lines.Add('| ID | Result | Check |')
+    $lines.Add('| --- | --- | --- |')
+    foreach ($item in $area.Group) { $lines.Add("| $($item.Id) | $($item.Result) | $($item.Title) |") }
+}
+$lines | Set-Content -LiteralPath (Join-Path $runFolder 'summary.md') -Encoding utf8
+
+$flat | Format-Table Id, Result, Title -AutoSize | Out-Host
+Write-Host (($counts | ForEach-Object { "$($_.Name): $($_.Count)" }) -join ' | ')
+Write-Step "Done. Results written to $runFolder"
