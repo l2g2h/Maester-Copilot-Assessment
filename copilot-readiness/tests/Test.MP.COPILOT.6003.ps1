@@ -17,9 +17,13 @@
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        # Largest share of all prompts that the busiest tenth of licensed users may account for. The pack's own convention, not a Microsoft limit.
-        [ValidateRange(10, 100)]
-        [int] $MaximumTopTenthPercent = 80,
+        # Largest share of all prompts made by the busiest tenth of licensed users at which the test passes. The pack's own convention, not a Microsoft limit.
+        [ValidateRange(0, 100)]
+        [int] $PassMaximumPercent = 50,
+
+        # Largest share of all prompts made by the busiest tenth of licensed users at which the result is Investigate instead of Failed. The pack's own convention.
+        [ValidateRange(0, 100)]
+        [int] $InvestigateMaximumPercent = 70,
 
         # Fewer licensed users than this is too few to measure a spread.
         [ValidateRange(2, 1000)]
@@ -43,12 +47,19 @@
     $topCount = [math]::Max(1, [int][math]::Ceiling($rows.Count / 10.0))
     $topSum = ($prompts | Select-Object -First $topCount | Measure-Object -Sum).Sum
     $percent = [math]::Round(100.0 * $topSum / $total, 1)
-    $passed = $percent -le $MaximumTopTenthPercent
+    $band = Get-CopilotReadinessBand -Value $percent -PassMark $PassMaximumPercent -InvestigateMark $InvestigateMaximumPercent
 
-    $text = if ($passed) { "Well done. The busiest tenth of licensed users ($topCount of $($rows.Count)) account for $percent% of all prompts. The pass mark is $MaximumTopTenthPercent% or less." }
-    else { "The busiest tenth of licensed users ($topCount of $($rows.Count)) account for $percent% of all prompts. The pass mark is $MaximumTopTenthPercent% or less, so use rests on a few people." }
+    $text = switch ($band) {
+        'Passed' { "Well done. The busiest tenth of licensed users ($topCount of $($rows.Count)) account for $percent% of all prompts. Marks: passed at $PassMaximumPercent% or less, failed above $InvestigateMaximumPercent%." }
+        'Investigate' { "To look into. The busiest tenth of licensed users ($topCount of $($rows.Count)) account for $percent% of all prompts, so use rests on a few people. Marks: passed at $PassMaximumPercent% or less, failed above $InvestigateMaximumPercent%." }
+        default { "The busiest tenth of licensed users ($topCount of $($rows.Count)) account for $percent% of all prompts, so use rests on a few people. Marks: passed at $PassMaximumPercent% or less, failed above $InvestigateMaximumPercent%." }
+    }
     $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
     if ($evidence.Note) { $text += " $($evidence.Note)" }
+    if ($band -eq 'Investigate') {
+        Add-MtTestResultDetail -Investigate -Result $text
+        return $false
+    }
     Add-MtTestResultDetail -Result $text
-    return $passed
+    return ($band -eq 'Passed')
 }

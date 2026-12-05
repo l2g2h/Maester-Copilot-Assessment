@@ -29,7 +29,7 @@ Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity an
 | MP.COPILOT.1001 | Purchased Microsoft 365 Copilot licences are assigned. |
 | MP.COPILOT.1002 | Copilot licences are in use. (Reads the usage report export.) |
 | MP.COPILOT.1003 | Users Microsoft suggests as candidates for a Copilot licence. (Information. Reads the readiness report export.) |
-| MP.COPILOT.1004 | The readiness report agrees with the directory on who holds a Copilot licence. (Reads the readiness report export.) |
+| MP.COPILOT.1004 | Copilot licence count in the directory and in the readiness report. (Information. Reads the readiness report export.) |
 | MP.COPILOT.1005 | Microsoft 365 Apps is not licensed per device where Copilot is used. |
 | MP.COPILOT.1006 | Copilot licensed users have an Exchange Online mailbox. |
 | MP.COPILOT.1007 | Copilot-related features included in the tenant's subscriptions. (Information.) |
@@ -70,6 +70,7 @@ Some data has no interface a test can read during a run; it only exists as a fil
 
 - A file is recognised by the column headings in its first row. Its name does not matter. When two files are the same report, the newer one is used and the result says so.
 - When the file is missing the test gives **Investigate** with the steps to export it, so the item stays open.
+- The graded tests use three bands, **Passed**, **Investigate** and **Failed**, each with a pass mark and an investigate mark that are test parameters. The defaults are this pack's conventions.
 - The folder is only read. The exports hold tenant data: keep them out of any repository.
 
 | Export | Where to get it | Tests |
