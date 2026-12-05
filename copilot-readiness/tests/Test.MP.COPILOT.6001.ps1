@@ -19,11 +19,15 @@
     param(
         # A user counts as active when their last Copilot activity is within this many days of the report's date.
         [ValidateRange(1, 180)]
-        [int] $ActiveDays = 30,
+        [int] $ActiveDays = 28,
 
-        # Share of licensed users that must be active for the test to pass. The pack's own convention, not a Microsoft limit.
-        [ValidateRange(1, 100)]
-        [int] $MinimumActivePercent = 50
+        # Share of licensed users active at which the test passes. The pack's own convention, not a Microsoft limit.
+        [ValidateRange(0, 100)]
+        [int] $PassMinimumPercent = 80,
+
+        # Share of licensed users active at which the result is Investigate instead of Failed. The pack's own convention.
+        [ValidateRange(0, 100)]
+        [int] $InvestigateMinimumPercent = 60
     )
 
     $evidence = Get-CopilotReadinessEvidence -Kind 'CopilotUsage'
@@ -49,12 +53,19 @@
     $cutoff = $reportDate.AddDays(-$ActiveDays)
     $active = @($rows | Where-Object { $last = Get-CopilotReadinessEvidenceValue -Row $_ -Pattern '^lastactivitydate(utc)?$' -As Date; $last -and $last -ge $cutoff }).Count
     $percent = [math]::Round(100.0 * $active / $rows.Count, 1)
-    $passed = $percent -ge $MinimumActivePercent
+    $band = Get-CopilotReadinessBand -Value $percent -PassMark $PassMinimumPercent -InvestigateMark $InvestigateMinimumPercent -HigherIsBetter
 
-    $text = if ($passed) { "Well done. $percent% of Copilot licensed users were active in the last $ActiveDays days ($active of $($rows.Count)), $dateNote." }
-    else { "Only $percent% of Copilot licensed users were active in the last $ActiveDays days ($active of $($rows.Count)), $dateNote. The pass mark is $MinimumActivePercent%." }
+    $text = switch ($band) {
+        'Passed' { "Well done. $percent% of Copilot licensed users were active in the last $ActiveDays days ($active of $($rows.Count)), $dateNote. Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+        'Investigate' { "To look into. $percent% of Copilot licensed users were active in the last $ActiveDays days ($active of $($rows.Count)), $dateNote. Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+        default { "$percent% of Copilot licensed users were active in the last $ActiveDays days ($active of $($rows.Count)), $dateNote. Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+    }
     $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
     if ($evidence.Note) { $text += " $($evidence.Note)" }
+    if ($band -eq 'Investigate') {
+        Add-MtTestResultDetail -Investigate -Result $text
+        return $false
+    }
     Add-MtTestResultDetail -Result $text
-    return $passed
+    return ($band -eq 'Passed')
 }

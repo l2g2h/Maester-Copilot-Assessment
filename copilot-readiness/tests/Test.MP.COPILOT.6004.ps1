@@ -17,9 +17,13 @@
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        # Share of the users with any Copilot activity that must also show activity in Word, Excel or PowerPoint. The pack's own convention, not a Microsoft limit.
-        [ValidateRange(1, 100)]
-        [int] $MinimumAuthoringPercent = 25
+        # Share of the users with any Copilot activity who also used it in Word, Excel or PowerPoint at which the test passes. The pack's own convention, not a Microsoft limit.
+        [ValidateRange(0, 100)]
+        [int] $PassMinimumPercent = 40,
+
+        # Share of the users with any Copilot activity who also used it in Word, Excel or PowerPoint at which the result is Investigate instead of Failed. The pack's own convention.
+        [ValidateRange(0, 100)]
+        [int] $InvestigateMinimumPercent = 20
     )
 
     $evidence = Get-CopilotReadinessEvidence -Kind 'CopilotUsage'
@@ -50,12 +54,19 @@
             $present | Where-Object { Get-CopilotReadinessEvidenceValue -Row $row -Pattern $appPatterns[$_] -As Date }
         }).Count
     $percent = [math]::Round(100.0 * $authoring / $active.Count, 1)
-    $passed = $percent -ge $MinimumAuthoringPercent
+    $band = Get-CopilotReadinessBand -Value $percent -PassMark $PassMinimumPercent -InvestigateMark $InvestigateMinimumPercent -HigherIsBetter
 
-    $text = if ($passed) { "Well done. $percent% of the users with Copilot activity have used it in Word, Excel or PowerPoint ($authoring of $($active.Count))." }
-    else { "Only $percent% of the users with Copilot activity have used it in Word, Excel or PowerPoint ($authoring of $($active.Count)). The pass mark is $MinimumAuthoringPercent%." }
+    $text = switch ($band) {
+        'Passed' { "Well done. $percent% of the users with Copilot activity have used it in Word, Excel or PowerPoint ($authoring of $($active.Count)). Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+        'Investigate' { "To look into. $percent% of the users with Copilot activity have used it in Word, Excel or PowerPoint ($authoring of $($active.Count)). Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+        default { "$percent% of the users with Copilot activity have used it in Word, Excel or PowerPoint ($authoring of $($active.Count)). Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+    }
     $text += "`n`nSource: $($evidence.File), $($rows.Count) rows. Apps found in the file: $(($present | Sort-Object) -join ', ')."
     if ($evidence.Note) { $text += " $($evidence.Note)" }
+    if ($band -eq 'Investigate') {
+        Add-MtTestResultDetail -Investigate -Result $text
+        return $false
+    }
     Add-MtTestResultDetail -Result $text
-    return $passed
+    return ($band -eq 'Passed')
 }

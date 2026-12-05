@@ -17,9 +17,13 @@
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        # Share of suggested candidates that must be on an eligible channel for the test to pass. The pack's own convention, not a Microsoft limit.
-        [ValidateRange(1, 100)]
-        [int] $MinimumEligiblePercent = 90
+        # Share of suggested candidates on an eligible channel at which the test passes. The pack's own convention, not a Microsoft limit.
+        [ValidateRange(0, 100)]
+        [int] $PassMinimumPercent = 80,
+
+        # Share of suggested candidates on an eligible channel at which the result is Investigate instead of Failed. The pack's own convention.
+        [ValidateRange(0, 100)]
+        [int] $InvestigateMinimumPercent = 50
     )
 
     $evidence = Get-CopilotReadinessEvidence -Kind 'CopilotReadiness'
@@ -35,12 +39,19 @@
     }
     $eligible = @($candidates | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Uses eligible update channel' -As Flag) -eq $true }).Count
     $percent = [math]::Round(100.0 * $eligible / $candidates.Count, 1)
-    $passed = $percent -ge $MinimumEligiblePercent
+    $band = Get-CopilotReadinessBand -Value $percent -PassMark $PassMinimumPercent -InvestigateMark $InvestigateMinimumPercent -HigherIsBetter
 
-    $text = if ($passed) { "Well done. $percent% of the suggested candidates are on an eligible update channel ($eligible of $($candidates.Count))." }
-    else { "Only $percent% of the suggested candidates are on an eligible update channel ($eligible of $($candidates.Count)). The pass mark is $MinimumEligiblePercent%. Move the others to an eligible channel before licensing them." }
+    $text = switch ($band) {
+        'Passed' { "Well done. $percent% of the suggested candidates are on an eligible update channel ($eligible of $($candidates.Count)). Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+        'Investigate' { "To look into. $percent% of the suggested candidates are on an eligible update channel ($eligible of $($candidates.Count)). Move the others to an eligible channel before licensing them. Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+        default { "$percent% of the suggested candidates are on an eligible update channel ($eligible of $($candidates.Count)). Move the others to an eligible channel before licensing them. Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+    }
     $text += "`n`nSource: $($evidence.File), $(@($evidence.Rows).Count) rows."
     if ($evidence.Note) { $text += " $($evidence.Note)" }
+    if ($band -eq 'Investigate') {
+        Add-MtTestResultDetail -Investigate -Result $text
+        return $false
+    }
     Add-MtTestResultDetail -Result $text
-    return $passed
+    return ($band -eq 'Passed')
 }
