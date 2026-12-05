@@ -1,0 +1,40 @@
+{
+  "$schema": "https://maester.dev/schemas/maester-pack-1.0.json",
+  "Id": "l2g2h.copilot-readiness",
+  "Guid": "813bc917-67b8-406a-b60f-b723b0ff1946",
+  "Name": "Microsoft 365 Copilot readiness",
+  "Description": "Checks whether a Microsoft 365 tenant is ready for Microsoft 365 Copilot: licensing and prerequisites, identity, data security, Copilot administration and adoption.",
+  "Version": "0.1.0",
+  "Publisher": "l2g2h",
+  "License": "MIT",
+  "RequiresMaester": ">=3.0",
+  "Code": "COPILOT",
+  "Suites": [
+    "tests"
+  ],
+  "Helpers": [
+    "helpers"
+  ],
+  "Uses": {
+    "Services": [
+      "Graph",
+      "SecurityCompliance",
+      "ExchangeOnline",
+      "SharePointOnline"
+    ],
+    "GraphScopes": [
+      "Organization.Read.All",
+      "RoleManagement.Read.Directory",
+      "User.Read.All",
+      "IdentityRiskyUser.Read.All"
+    ],
+    "TenantWrites": [],
+    "Network": [],
+    "Modules": []
+  },
+  "Categories": [
+    "Microsoft 365",
+    "Copilot",
+    "AI"
+  ]
+}
