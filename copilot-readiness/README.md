@@ -43,6 +43,7 @@ Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity an
 | MP.COPILOT.2009 | No Copilot licensed user is flagged as at risk. |
 | MP.COPILOT.3001 | Copilot licensed users are on an eligible Microsoft 365 Apps update channel. (Reads the readiness report export.) |
 | MP.COPILOT.3002 | Suggested Copilot candidates are on an eligible Microsoft 365 Apps update channel. (Reads the readiness report export.) |
+| MP.COPILOT.3003 | Devices are on an eligible Microsoft 365 Apps update channel (inventory). (Reads the Microsoft 365 Apps inventory export.) |
 | MP.COPILOT.4001 | SharePoint sites with uniquely permissioned items. (Reads the site permissions report for SharePoint.) |
 | MP.COPILOT.4002 | Private SharePoint sites reachable by very many users. (Reads the site permissions report for SharePoint.) |
 | MP.COPILOT.4003 | "Everyone except external users" granted edit rights or higher. (Reads the shared-items report for that group.) |
@@ -68,6 +69,7 @@ Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity an
 | MP.COPILOT.6001 | Copilot licensed users are active. (Reads the usage report export.) |
 | MP.COPILOT.6003 | Copilot use is spread across users. (Reads the usage report export.) |
 | MP.COPILOT.6004 | Copilot is used in Word, Excel or PowerPoint. (Reads the usage report export.) |
+| MP.COPILOT.6005 | Copilot Chat use. (Information. Reads the Copilot Chat usage report export.) |
 
 Pass marks that are not a Microsoft limit are this pack's own conventions and are stated in each test's guide.
 
@@ -88,6 +90,8 @@ Some data has no interface a test can read during a run; it only exists as a fil
 | Site permissions across your organization, OneDrive accounts | Same page, the OneDrive report | 4005, 4007 |
 | Content shared with "Everyone except external users" | SharePoint admin center > Reports > Data access governance > Download | 4003 |
 | Content shared with "Everyone" | Same page | 4006 |
+| Microsoft 365 Apps inventory | Microsoft 365 Apps admin center (https://config.office.com) > Inventory > Show all devices > Export | 3003 |
+| Copilot Chat usage report | Microsoft 365 admin center > Reports > Usage > Copilot Chat > Export | 6005 |
 
 The four SharePoint reports need SharePoint Advanced Management or a Microsoft 365 Copilot licence in the tenant. `Request-OversharingReports.ps1` at the top of the repository, or the run script's `-RequestOversharingReports`, asks SharePoint for them and downloads the finished ones into the evidence folder. The two site permissions reports have the same columns and are told apart by the site addresses in them; the two shared-items reports are told apart by the group named in them. A file of either kind with no rows cannot be told apart and is not used.
 
