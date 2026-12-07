@@ -43,6 +43,13 @@ Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity an
 | MP.COPILOT.2009 | No Copilot licensed user is flagged as at risk. |
 | MP.COPILOT.3001 | Copilot licensed users are on an eligible Microsoft 365 Apps update channel. (Reads the readiness report export.) |
 | MP.COPILOT.3002 | Suggested Copilot candidates are on an eligible Microsoft 365 Apps update channel. (Reads the readiness report export.) |
+| MP.COPILOT.4001 | SharePoint sites with uniquely permissioned items. (Reads the site permissions report for SharePoint.) |
+| MP.COPILOT.4002 | Private SharePoint sites reachable by very many users. (Reads the site permissions report for SharePoint.) |
+| MP.COPILOT.4003 | "Everyone except external users" granted edit rights or higher. (Reads the shared-items report for that group.) |
+| MP.COPILOT.4004 | "Anyone" links on SharePoint sites. (Reads the site permissions report for SharePoint.) |
+| MP.COPILOT.4005 | OneDrive accounts reachable by many users. (Reads the site permissions report for OneDrive.) |
+| MP.COPILOT.4006 | Items shared with "Everyone". (Reads the shared-items report for that group.) |
+| MP.COPILOT.4007 | "Anyone" links in OneDrive. (Reads the site permissions report for OneDrive.) |
 | MP.COPILOT.4008 | External sharing of SharePoint and OneDrive is limited. (Runs Maester's CISA.MS.SHAREPOINT.1.1 and 1.2.) |
 | MP.COPILOT.4009 | The default sharing link is for specific people. (Runs Maester's CISA.MS.SHAREPOINT.2.1.) |
 | MP.COPILOT.4010 | Sites that use Restricted Content Discovery. (Information.) |
@@ -77,8 +84,14 @@ Some data has no interface a test can read during a run; it only exists as a fil
 | --- | --- | --- |
 | Microsoft 365 Copilot readiness report | Microsoft 365 admin center > Reports > Usage > Microsoft Copilot > Readiness tab > Export | 1003, 1004, 3001, 3002 |
 | Microsoft 365 Copilot usage report | Microsoft 365 admin center > Reports > Usage > Microsoft Copilot > Usage tab > Export | 1002, 6001, 6003, 6004 |
+| Site permissions across your organization, SharePoint sites | SharePoint admin center > Reports > Data access governance > Site permissions across your organization > Download | 4001, 4002, 4004 |
+| Site permissions across your organization, OneDrive accounts | Same page, the OneDrive report | 4005, 4007 |
+| Content shared with "Everyone except external users" | SharePoint admin center > Reports > Data access governance > Download | 4003 |
+| Content shared with "Everyone" | Same page | 4006 |
 
-Microsoft hides user names in these reports by default and shows a code in their place. The tests still count correctly; the lists of users in the results then show the codes. To show names, see [Show user details in the reports](https://learn.microsoft.com/microsoft-365/admin/activity-reports/activity-reports#show-user-group-or-site-details-in-usage-reports).
+The four SharePoint reports need SharePoint Advanced Management or a Microsoft 365 Copilot licence in the tenant. `Request-OversharingReports.ps1` at the top of the repository, or the run script's `-RequestOversharingReports`, asks SharePoint for them and downloads the finished ones into the evidence folder. The two site permissions reports have the same columns and are told apart by the site addresses in them; the two shared-items reports are told apart by the group named in them. A file of either kind with no rows cannot be told apart and is not used.
+
+Microsoft hides user names in the Copilot readiness and usage reports by default and shows a code in their place. The tests still count correctly; the lists of users in the results then show the codes. To show names, see [Show user details in the reports](https://learn.microsoft.com/microsoft-365/admin/activity-reports/activity-reports#show-user-group-or-site-details-in-usage-reports).
 
 The column headings the tests look for are in `helpers/Get-CopilotReadinessEvidenceKind.ps1`. They have been checked against Microsoft's documentation and against made-up files, not yet against files exported from a tenant.
 

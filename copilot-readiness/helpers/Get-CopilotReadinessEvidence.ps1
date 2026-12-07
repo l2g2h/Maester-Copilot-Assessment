@@ -77,15 +77,38 @@
         return $result
     }
 
-    $chosen = $matching[0].File
-    if (-not $index.Rows.ContainsKey($chosen.FullName)) {
-        try {
-            $index.Rows[$chosen.FullName] = @(Import-Csv -LiteralPath $chosen.FullName -ErrorAction Stop)
-        } catch {
-            $result.Note = "$($chosen.Name) looks like this report but could not be read: $($_.Exception.Message)"
-            return $result
+    # Read the matching files, newest first, until one is this kind. A kind with a variant (the same
+    # report for SharePoint or for OneDrive, for example) is told apart by the values in one column.
+    $usable = [System.Collections.Generic.List[object]]::new()
+    $empty = 0
+    foreach ($entry in $matching) {
+        $path = $entry.File.FullName
+        if (-not $index.Rows.ContainsKey($path)) {
+            try {
+                $index.Rows[$path] = @(Import-Csv -LiteralPath $path -ErrorAction Stop)
+            } catch {
+                Write-Verbose "$($entry.File.Name) could not be read: $($_.Exception.Message)"
+                $index.Rows[$path] = $null
+            }
         }
+        if ($null -eq $index.Rows[$path]) { continue }
+        if ($rule.VariantColumn) {
+            $sample = @($index.Rows[$path] | Select-Object -First 200)
+            # A file with no rows cannot be told apart from the other variant, so it is used for neither.
+            if ($sample.Count -eq 0) { $empty++; continue }
+            $hits = @($sample | Where-Object { [string](Get-CopilotReadinessEvidenceValue -Row $_ -Pattern $rule.VariantColumn) -match $rule.VariantValue }).Count
+            $isVariant = if ($rule.VariantRule -eq 'Any') { $hits -gt 0 } else { $sample.Count -gt 0 -and $hits -gt ($sample.Count / 2) }
+            if ($isVariant -ne [bool]$rule.VariantExpected) { continue }
+        }
+        $usable.Add($entry.File)
     }
+    if ($usable.Count -eq 0) {
+        $result.Note = "No .csv file in $folder is this report. $($matching.Count) file(s) have its columns but are a different variant of it, or could not be read."
+        if ($empty) { $result.Note += " $empty of them have no rows, so they cannot be told apart from the report's other variant." }
+        return $result
+    }
+    $chosen = $usable[0]
+    $matching = @($usable | ForEach-Object { [pscustomobject]@{ File = $_ } })
     $result.Found = $true
     $result.File = $chosen.Name
     $result.Rows = $index.Rows[$chosen.FullName]

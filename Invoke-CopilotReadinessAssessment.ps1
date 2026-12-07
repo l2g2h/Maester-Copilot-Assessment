@@ -22,6 +22,14 @@ repository; the installed Maester module. Version 3.0 or later is needed.
 .PARAMETER OutputPath
 Folder that receives the run folders. Default: Output in the current folder.
 
+.PARAMETER RequestOversharingReports
+Before the tests run, asks SharePoint for the data access governance reports the oversharing tests
+read (MP.COPILOT.4001 to 4007) and downloads the finished ones into the evidence folder, by running
+Request-OversharingReports.ps1. Off by default, because a report that does not exist yet is requested,
+which adds a report in the SharePoint admin center. Needs -SharePointAdminUrl, the SharePoint
+Administrator role and Microsoft's SharePoint Online module (installed when missing). Not yet run
+against a tenant.
+
 .PARAMETER EvidencePath
 Folder that holds the files exported from the Microsoft admin centers (the Copilot readiness and
 usage reports, for example). Default: Evidence in the current folder. The tests that read an export
@@ -86,6 +94,7 @@ Also runs the tests that need Exchange Online and Security & Compliance PowerShe
 param(
     [string] $OutputPath = (Join-Path (Get-Location) 'Output'),
     [string] $EvidencePath = (Join-Path (Get-Location) 'Evidence'),
+    [switch] $RequestOversharingReports,
     [string] $MaesterPath,
     [string[]] $Service = @('Graph'),
     [string] $SharePointClientId,
@@ -223,6 +232,22 @@ foreach ($name in $Service) {
 $notConnected = @($connected.Keys | Where-Object { -not $connected[$_] })
 
 # ---- Run the pack ----
+if ($RequestOversharingReports) {
+    Write-Host ''
+    Write-Host 'Oversharing reports: asking SharePoint for them and downloading the finished ones.' -ForegroundColor Cyan
+    if (-not $SharePointAdminUrl) {
+        Write-Warning '-RequestOversharingReports needs -SharePointAdminUrl (for example https://contoso-admin.sharepoint.com). Skipped; the oversharing tests will use whatever is already in the evidence folder.'
+    }
+    else {
+        try {
+            & (Join-Path $PSScriptRoot 'Request-OversharingReports.ps1') -SharePointAdminUrl $SharePointAdminUrl -EvidencePath $EvidencePath -SkipInstall:$SkipInstall -Quiet:$Quiet
+        }
+        catch {
+            Write-Warning "The oversharing reports could not be requested: $($_.Exception.Message) The run continues with whatever is already in the evidence folder."
+        }
+    }
+}
+
 Write-Step "Step 4 of 5: running the pack in $packPath"
 
 # The evidence folder reaches the pack as its setting CopilotReadiness.EvidencePath. Giving Maester a
