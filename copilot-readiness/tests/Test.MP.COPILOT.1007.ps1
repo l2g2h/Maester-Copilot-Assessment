@@ -12,11 +12,13 @@
         ResourceType = 'Tenant',
         Severity = 'Info',
         Tag = 'Information',
-        Service = 'Graph'
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
+
+    if (-not (Test-CopilotReadinessService -Service 'Graph')) { return $false }
 
     # Service plan names and friendly names are Microsoft's, from
     # https://learn.microsoft.com/entra/identity/users/licensing-service-plan-reference

@@ -68,7 +68,18 @@ By default it also shows Maester's own detailed progress messages, so a slow ste
 | plus ExchangeOnline, SecurityCompliance | Mailbox, labels, DLP, retention, audit, auto-labelling, Insider Risk |
 | plus SharePointOnline | Sharing settings and the per-site checks. Needs an app registration for PnP PowerShell: see [Register an application for PnP PowerShell](https://pnp.github.io/powershell/articles/registerapplication.html) |
 
-Tests whose service is not connected are reported as Skipped, with the reason.
+Tests whose service is not connected are reported as **Investigate**, with the service to connect. (One test, MP.COPILOT.2009, still shows Skipped in that case; it also depends on a licence, and how a missing licence should read is not settled.)
+
+### What the result words mean
+
+| Result | Meaning in this assessment |
+| --- | --- |
+| **Passed** | The check ran and the tenant meets it. Information rows (tag `Information`) always pass and only report figures. |
+| **Failed** | The check ran and the tenant does not meet it. |
+| **Investigate** | An open item for a person: a value in the middle band of a graded check; something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); or a check that **could not run** because a service was not connected or one of Maester's own tests ended in an error. The text says which, and what to do. |
+| **Skipped** | The check had nothing to judge: no Copilot licence in the tenant, a licence the check depends on is missing, an empty report. |
+
+A check that could not run is never shown as Skipped, so a run with a service missing cannot look cleaner than it is.
 
 ### Tests that read exported reports
 
@@ -96,7 +107,7 @@ Step 4 prints the evidence folder and how many .csv files it holds. A check whos
 
 Seven checks (MP.COPILOT.4001 to 4007) read SharePoint's data access governance reports from the evidence folder. The reports need SharePoint Advanced Management or a Microsoft 365 Copilot licence in the tenant. There are two ways to get them.
 
-**By hand.** Download the four reports from the SharePoint admin center (table above) into the evidence folder.
+**By hand.** Download the four reports from the SharePoint admin center (table above) into the evidence folder. The two shared-items reports download as a ZIP file: unpack it and put the .csv file in the evidence folder.
 
 **With the script.** `Request-OversharingReports.ps1` uses Microsoft's SharePoint Online module. For each report it downloads the newest finished one and shows its age, asks for a new one when that is older than 30 days, leaves one that is still being generated alone, and asks SharePoint to generate one when none exists. It never waits: Microsoft states that the first site permissions report takes up to five days and later ones up to 24 hours. Run it, come back later, run it again.
 
@@ -129,7 +140,7 @@ Before you use the script:
 
 On some PCs the Windows sign-in window for Security & Compliance never opens and the sign-in table shows `Security & Compliance  Failed  Unknown Status: Unexpected`. The script then tries once more through the browser by itself. If you connect by hand (`Connect-IPPSSession -DisableWAM`), run the script afterwards with `-SkipConnect`; it clears Maester's remembered session list first, so the new connection is seen.
 
-The end of the run and the top of `summary.md` name any service that did not connect, so a run with skipped tests is not mistaken for a complete one.
+The end of the run and the top of `summary.md` name any service that did not connect, so a run with tests that could not run is not mistaken for a complete one.
 
 ### Options
 

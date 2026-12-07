@@ -73,6 +73,17 @@ Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity an
 
 Pass marks that are not a Microsoft limit are this pack's own conventions and are stated in each test's guide.
 
+## What the result words mean
+
+| Result | Meaning in this pack |
+| --- | --- |
+| **Passed** | The check ran and the tenant meets it. Information rows (tag `Information`) always pass and only report figures. |
+| **Failed** | The check ran and the tenant does not meet it. |
+| **Investigate** | An open item for a person: a value in the middle band of a graded check; something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); or a check that **could not run** because a service was not connected or one of Maester's own tests ended in an error. The text says which, and what to do. |
+| **Skipped** | The check had nothing to judge: no Copilot licence in the tenant, a licence the check depends on is missing, an empty report. |
+
+A check that could not run is never shown as Skipped, so a run with a service missing cannot look cleaner than it is.
+
 ## Tests that read exported files
 
 Some data has no interface a test can read during a run; it only exists as a file exported from a Microsoft admin center. Those tests carry the tag `Evidence` and look in one folder, the evidence folder: the pack setting `CopilotReadiness.EvidencePath`, or `Evidence` in the current folder when the setting is empty. The run script's `-EvidencePath` sets it.
@@ -96,7 +107,9 @@ Some data has no interface a test can read during a run; it only exists as a fil
 
 The four SharePoint reports need SharePoint Advanced Management or a Microsoft 365 Copilot licence in the tenant. `Request-OversharingReports.ps1` at the top of the repository, or the run script's `-RequestOversharingReports`, asks SharePoint for them and downloads the finished ones into the evidence folder.
 
-Three site tests (4013, 4018, 4020) read the live SharePoint site list first and fall back to the Active sites export when SharePoint Online is not connected. With neither, they give **Investigate** and name both ways to supply the data. The two site permissions reports have the same columns and are told apart by the site addresses in them; the two shared-items reports are told apart by the group named in them. A file of either kind with no rows cannot be told apart and is not used.
+Three site tests (4013, 4018, 4020) read the live SharePoint site list first and fall back to the Active sites export when SharePoint Online is not connected. With neither, they give **Investigate** and name both ways to supply the data. The two site permissions reports have the same columns and are told apart by the site addresses in them; the two shared-items reports are told apart by the group named in them. A file of either kind with no rows cannot be told apart and is not used. The shared-items reports download as a ZIP file; unpack it and put the .csv in the evidence folder (the request script does this itself).
+
+The column headings of the four SharePoint reports were checked against Microsoft's documentation on 2026-12-07 ([site permissions report](https://learn.microsoft.com/sharepoint/data-access-governance-site-permissions-report#download-the-site-permissions-for-your-organization-reports), [item-level report](https://learn.microsoft.com/sharepoint/data-access-governance-detailed-eeeu-everyone-permissions-report#download-the-report)); they have not yet been checked against a downloaded file.
 
 Microsoft hides user names in the Copilot readiness and usage reports by default and shows a code in their place. The tests still count correctly; the lists of users in the results then show the codes. To show names, see [Show user details in the reports](https://learn.microsoft.com/microsoft-365/admin/activity-reports/activity-reports#show-user-group-or-site-details-in-usage-reports).
 

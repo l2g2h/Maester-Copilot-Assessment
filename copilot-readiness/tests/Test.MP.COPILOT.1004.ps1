@@ -12,11 +12,13 @@
         ResourceType = 'User',
         Severity = 'Info',
         Tag = ('Information', 'Evidence'),
-        Service = 'Graph'
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
+
+    if (-not (Test-CopilotReadinessService -Service 'Graph')) { return $false }
 
     $evidence = Get-CopilotReadinessEvidence -Kind 'CopilotReadiness'
     if (-not $evidence.Found) { Write-CopilotReadinessEvidenceMissing -Evidence $evidence; return $false }

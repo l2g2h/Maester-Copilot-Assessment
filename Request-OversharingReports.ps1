@@ -215,6 +215,16 @@ $summary = foreach ($report in $reports) {
     $outcome
 }
 
+# Microsoft's portal delivers some of these reports as a ZIP file holding the .csv. The tests read .csv files only,
+# so any archive downloaded during this run is unpacked beside itself.
+foreach ($archive in @(Get-ChildItem -LiteralPath $evidenceFolder -Filter '*.zip' -File | Where-Object { $_.LastWriteTime -ge $started })) {
+    try {
+        Expand-Archive -LiteralPath $archive.FullName -DestinationPath $evidenceFolder -Force
+        Write-Host "  Unpacked $($archive.Name) in the evidence folder."
+    }
+    catch { Write-Warning "Could not unpack $($archive.Name): $($_.Exception.Message) Unpack it by hand; the tests read .csv files only." }
+}
+
 Write-Step 'Step 4 of 4: summary'
 $summary | Format-Table Report, Action -AutoSize | Out-String | Write-Host
 Write-Host "Evidence folder: $evidenceFolder"

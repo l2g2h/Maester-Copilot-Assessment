@@ -11,11 +11,13 @@
         Area = 'Copilot administration and agents',
         ResourceType = 'Tenant',
         Severity = 'Medium',
-        Service = 'Graph'
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
+
+    if (-not (Test-CopilotReadinessService -Service 'Graph')) { return $false }
 
     $role = @(Invoke-MtGraphRequest -RelativeUri 'roleManagement/directory/roleDefinitions' -Filter "displayName eq 'AI Administrator'") | Select-Object -First 1
     if (-not $role) {

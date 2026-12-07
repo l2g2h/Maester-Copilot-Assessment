@@ -11,11 +11,13 @@
         Area = 'Licensing and prerequisites',
         ResourceType = 'User',
         Severity = 'Medium',
-        Service = ('Graph', 'ExchangeOnline')
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
+
+    if (-not (Test-CopilotReadinessService -Service 'Graph', 'ExchangeOnline')) { return $false }
 
     $licensed = @(Get-CopilotReadinessLicensedUser | Where-Object { $_.accountEnabled })
     if ($licensed.Count -eq 0) {

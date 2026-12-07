@@ -12,11 +12,13 @@
         ResourceType = 'Tenant',
         Severity = 'Info',
         Tag = 'Information',
-        Service = 'Graph'
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
+
+    if (-not (Test-CopilotReadinessService -Service 'Graph')) { return $false }
 
     $guests = @(Invoke-MtGraphRequest -RelativeUri 'users' -Filter "userType eq 'Guest'" -Select 'id', 'accountEnabled')
     $enabled = @($guests | Where-Object { $_.accountEnabled }).Count

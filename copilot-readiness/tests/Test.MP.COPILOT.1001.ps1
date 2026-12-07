@@ -11,7 +11,7 @@
         Area = 'Licensing and prerequisites',
         ResourceType = 'Tenant',
         Severity = 'Medium',
-        Service = 'Graph'
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -20,6 +20,8 @@
         [ValidateRange(1, 100)]
         [int] $MinimumAssignedPercent = 90
     )
+
+    if (-not (Test-CopilotReadinessService -Service 'Graph')) { return $false }
 
     $skus = @(Get-CopilotReadinessSku)
     if ($skus.Count -eq 0) {
