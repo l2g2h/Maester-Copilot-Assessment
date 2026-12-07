@@ -1,26 +1,22 @@
 ﻿function Test-CopilotReadinessLicenceCountAgreement {
     <#
     .SYNOPSIS
-    The number of Copilot licensed users in the directory agrees with Microsoft's readiness report.
+    Shows the number of Copilot licensed users in the directory beside the number in Microsoft's readiness report. For information.
     #>
     [MaesterTest(
         Id = 'MP.COPILOT.1004',
-        Title = 'The readiness report agrees with the directory on who holds a Copilot licence.',
+        Title = 'Copilot licence count in the directory and in the readiness report.',
         Product = 'Microsoft 365 Copilot',
         Feature = 'Licensing',
         Area = 'Licensing and prerequisites',
         ResourceType = 'User',
-        Severity = 'Low',
-        Tag = 'Evidence',
+        Severity = 'Info',
+        Tag = ('Information', 'Evidence'),
         Service = 'Graph'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param(
-        # Largest difference between the two counts, as a share of the directory count, that still passes. The pack's own convention, not a Microsoft limit.
-        [ValidateRange(0, 100)]
-        [int] $MaximumDifferencePercent = 5
-    )
+    param()
 
     $evidence = Get-CopilotReadinessEvidence -Kind 'CopilotReadiness'
     if (-not $evidence.Found) { Write-CopilotReadinessEvidenceMissing -Evidence $evidence; return $false }
@@ -32,15 +28,9 @@
         return $null
     }
 
-    $difference = [math]::Abs($directory - $report)
-    $percent = if ($directory -gt 0) { [math]::Round(100.0 * $difference / $directory, 1) } else { 100 }
-    $source = "`n`nSource: $($evidence.File), $(@($evidence.Rows).Count) rows, and Microsoft Graph."
-    if ($percent -le $MaximumDifferencePercent) {
-        Add-MtTestResultDetail -Result "Well done. The directory shows $directory users with a Copilot licence and the readiness report shows $report.$source"
-        return $true
-    }
-    $text = "To look into. The directory shows $directory users with a Copilot licence and the readiness report shows $report, a difference of $percent% (the pass mark is $MaximumDifferencePercent% or less). "
-    $text += "The report is refreshed some days behind the directory, so a recent licence change is the usual cause. Export the report again; if the difference stays, the figures taken from the report in this assessment describe a different set of users.$source"
-    Add-MtTestResultDetail -Investigate -Result $text
-    return $false
+    $text = "For information. The directory shows $directory users with a Copilot licence and the readiness report shows $report (a difference of $([math]::Abs($directory - $report))). "
+    $text += "The report is refreshed some days behind the directory. Where the two differ by more than recent licence changes explain, the figures this assessment takes from the report describe a different set of users."
+    $text += "`n`nSource: $($evidence.File), $(@($evidence.Rows).Count) rows, and Microsoft Graph."
+    Add-MtTestResultDetail -Result $text
+    return $true
 }

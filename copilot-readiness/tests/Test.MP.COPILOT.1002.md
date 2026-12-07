@@ -1,4 +1,4 @@
-A Copilot licence that nobody uses is money spent for nothing, and a sign that the person was not ready or not told. This test counts the licensed users whose row in the usage report has no last activity date at all. The pass mark (20% or less by default, parameter `MaximumUnusedPercent`) is this pack's convention, not a Microsoft limit.
+A Copilot licence that nobody uses is money spent for nothing, and a sign that the person was not ready or not told. This test counts the licensed users whose row in the usage report has no last activity date at all. Graded in three bands: **Passed** at 2% or less (parameter `PassMaximumPercent`), **Investigate** up to 10% (`InvestigateMaximumPercent`), **Failed** above that. The marks are this pack's conventions, not Microsoft limits.
 
 This test reads a file exported from a Microsoft admin center. Put the export in the evidence folder (`Evidence` in the folder you run from, or the folder given with `-EvidencePath`); the file is recognised by its column headings, so its name does not matter. Without the file the result is **Investigate**, with the steps to export it. It carries the tag `Evidence`.
 
