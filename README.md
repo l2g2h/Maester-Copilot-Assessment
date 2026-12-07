@@ -84,8 +84,36 @@ New-Item -ItemType Directory -Path .\Evidence -Force
 | --- | --- |
 | Microsoft 365 Copilot readiness report | Microsoft 365 admin center > Reports > Usage > Microsoft Copilot > Readiness tab > Export |
 | Microsoft 365 Copilot usage report | Microsoft 365 admin center > Reports > Usage > Microsoft Copilot > Usage tab > Export |
+| Site permissions across your organization (one report for SharePoint, one for OneDrive) | SharePoint admin center > Reports > Data access governance > Site permissions across your organization > Download |
+| Content shared with "Everyone except external users", and with "Everyone" | SharePoint admin center > Reports > Data access governance > Download |
 
 Step 4 prints the evidence folder and how many .csv files it holds. A check whose export is missing gives **Investigate** and lists the steps to export it. These checks need no sign-in, so they also run with `-SkipConnect`.
+
+### The SharePoint oversharing reports
+
+Seven checks (MP.COPILOT.4001 to 4007) read SharePoint's data access governance reports from the evidence folder. The reports need SharePoint Advanced Management or a Microsoft 365 Copilot licence in the tenant. There are two ways to get them.
+
+**By hand.** Download the four reports from the SharePoint admin center (table above) into the evidence folder.
+
+**With the script.** `Request-OversharingReports.ps1` uses Microsoft's SharePoint Online module. For each report it downloads a finished one, leaves one that is still being generated alone, and asks SharePoint to generate one when none exists. It never waits: Microsoft states that the first site permissions report takes up to five days and later ones up to 24 hours. Run it, come back later, run it again.
+
+```powershell
+.\Maester-Copilot-Assessment\Request-OversharingReports.ps1 -SharePointAdminUrl https://contoso-admin.sharepoint.com
+```
+
+Or as part of an assessment run:
+
+```powershell
+.\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1 -RequestOversharingReports -SharePointAdminUrl https://contoso-admin.sharepoint.com
+```
+
+Before you use the script:
+
+- **It has not been run against a tenant yet.** The commands are from [Microsoft's article](https://learn.microsoft.com/sharepoint/powershell-for-data-access-governance); only the syntax has been checked.
+- **Asking for a report changes the tenant**: a report appears under Reports > Data access governance. Nothing else is changed. That is why it only happens when you ask for it.
+- You need the SharePoint Administrator role; the two shared-items reports also need the SharePoint Advanced Management Administrator role.
+- The module `Microsoft.Online.SharePoint.PowerShell` is installed for the current user when missing. It is written for Windows PowerShell; in PowerShell 7 the script loads it through Windows PowerShell compatibility. If that fails on your PC, run `Request-OversharingReports.ps1` in Windows PowerShell 5.1.
+- A finished report is never requested again, however old it is. To refresh one, generate it again in the SharePoint admin center (Microsoft allows the site permissions report once every 30 days).
 
 ### If Security & Compliance does not connect
 
@@ -100,6 +128,7 @@ The end of the run and the top of `summary.md` name any service that did not con
 | `-Service` | Services to sign in to. Default: Graph. |
 | `-OutputPath` | Where the run folders go. Default: `Output` in the current folder. |
 | `-EvidencePath` | Folder with the files exported from the admin centers. Default: `Evidence` in the current folder. |
+| `-RequestOversharingReports` | Ask SharePoint for the oversharing reports and download the finished ones before the tests run. Needs `-SharePointAdminUrl`. Off by default. |
 | `-MaesterPath` | Path to Maester.psd1 or to a clone of Maester. |
 | `-TenantId` | Tenant to sign in to. |
 | `-SharePointClientId`, `-SharePointAdminUrl` | For the SharePoint sign-in. |
