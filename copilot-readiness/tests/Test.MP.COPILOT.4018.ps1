@@ -11,7 +11,7 @@
         Area = 'Data security and governance',
         ResourceType = 'Site',
         Severity = 'Medium',
-        Service = 'SharePointOnline'
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -25,7 +25,9 @@
         [int] $MaximumInactivePercent = 20
     )
 
-    $sites = @(Get-CopilotReadinessSite)
+    $source = Get-CopilotReadinessSiteSource
+    if (-not $source.Available) { Write-CopilotReadinessSiteSourceMissing -Source $source; return $false }
+    $sites = @($source.Sites)
     if ($sites.Count -eq 0) {
         Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'The site list is empty, so there is nothing to measure.'
         return $null
@@ -39,8 +41,9 @@
     if ($inactive.Count -gt 0) {
         $top = @($inactive | Sort-Object { [double]$_.StorageUsageCurrent } -Descending | Select-Object -First 20)
         $rows = foreach ($site in $top) { "| $($site.Url) | $(([datetime]$site.LastContentModifiedDate).ToString('yyyy-MM-dd')) | $([math]::Round([double]$site.StorageUsageCurrent)) |" }
-        $text += "`n`nThe largest $($top.Count):`n`n| Site | Last content change | Storage (MB) |`n| --- | --- | --- |`n" + ($rows -join "`n")
+        $text += "`n`nThe largest $($top.Count):`n`n| Site | Last change or activity | Storage (MB) |`n| --- | --- | --- |`n" + ($rows -join "`n")
     }
+    $text += "`n`n$($source.Note)"
     Add-MtTestResultDetail -Result $text
     return $passed
 }

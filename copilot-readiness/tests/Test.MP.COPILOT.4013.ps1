@@ -11,7 +11,7 @@
         Area = 'Data security and governance',
         ResourceType = 'Site',
         Severity = 'Medium',
-        Service = 'SharePointOnline'
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -21,7 +21,9 @@
         [int] $MinimumLabeledPercent = 50
     )
 
-    $sites = @(Get-CopilotReadinessSite)
+    $source = Get-CopilotReadinessSiteSource
+    if (-not $source.Available) { Write-CopilotReadinessSiteSourceMissing -Source $source; return $false }
+    $sites = @($source.Sites)
     if ($sites.Count -eq 0) {
         Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'The site list is empty, so there is nothing to measure.'
         return $null
@@ -31,6 +33,7 @@
     $passed = $percent -ge $MinimumLabeledPercent
     $text = if ($passed) { "Well done. $percent% of SharePoint sites carry a sensitivity label ($labeled of $($sites.Count))." }
     else { "Only $percent% of SharePoint sites carry a sensitivity label ($labeled of $($sites.Count)). The pass mark is $MinimumLabeledPercent%." }
+    $text += "`n`n$($source.Note)"
     Add-MtTestResultDetail -Result $text
     return $passed
 }

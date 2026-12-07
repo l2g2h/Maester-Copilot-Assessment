@@ -86,6 +86,7 @@ New-Item -ItemType Directory -Path .\Evidence -Force
 | Microsoft 365 Copilot usage report | Microsoft 365 admin center > Reports > Usage > Microsoft Copilot > Usage tab > Export |
 | Site permissions across your organization (one report for SharePoint, one for OneDrive) | SharePoint admin center > Reports > Data access governance > Site permissions across your organization > Download |
 | Content shared with "Everyone except external users", and with "Everyone" | SharePoint admin center > Reports > Data access governance > Download |
+| Active sites (only needed when SharePoint Online is not connected) | SharePoint admin center > Sites > Active sites > Export |
 | Microsoft 365 Apps inventory | Microsoft 365 Apps admin center (https://config.office.com) > Inventory > Show all devices > Export |
 | Copilot Chat usage report | Microsoft 365 admin center > Reports > Usage > Copilot Chat > Export |
 
@@ -97,7 +98,7 @@ Seven checks (MP.COPILOT.4001 to 4007) read SharePoint's data access governance 
 
 **By hand.** Download the four reports from the SharePoint admin center (table above) into the evidence folder.
 
-**With the script.** `Request-OversharingReports.ps1` uses Microsoft's SharePoint Online module. For each report it downloads a finished one, leaves one that is still being generated alone, and asks SharePoint to generate one when none exists. It never waits: Microsoft states that the first site permissions report takes up to five days and later ones up to 24 hours. Run it, come back later, run it again.
+**With the script.** `Request-OversharingReports.ps1` uses Microsoft's SharePoint Online module. For each report it downloads the newest finished one and shows its age, asks for a new one when that is older than 30 days, leaves one that is still being generated alone, and asks SharePoint to generate one when none exists. It never waits: Microsoft states that the first site permissions report takes up to five days and later ones up to 24 hours. Run it, come back later, run it again.
 
 ```powershell
 .\Maester-Copilot-Assessment\Request-OversharingReports.ps1 -SharePointAdminUrl https://contoso-admin.sharepoint.com
@@ -115,7 +116,14 @@ Before you use the script:
 - **Asking for a report changes the tenant**: a report appears under Reports > Data access governance. Nothing else is changed. That is why it only happens when you ask for it.
 - You need the SharePoint Administrator role; the two shared-items reports also need the SharePoint Advanced Management Administrator role.
 - The module `Microsoft.Online.SharePoint.PowerShell` is installed for the current user when missing. It is written for Windows PowerShell; in PowerShell 7 the script loads it through Windows PowerShell compatibility. If that fails on your PC, run `Request-OversharingReports.ps1` in Windows PowerShell 5.1.
-- A finished report is never requested again, however old it is. To refresh one, generate it again in the SharePoint admin center (Microsoft allows the site permissions report once every 30 days).
+- The newest finished report is always downloaded and its age is shown. When it is older than 30 days (`-MaximumReportAgeDays`, the interval at which Microsoft allows a new site permissions report) a new one is requested as well; if SharePoint refuses, the script says so and carries on.
+
+**While a report is being generated** there is no command that gives the same tenant-wide permission counts at once; computing them is what the report does. What you can use straight away:
+
+- the newest finished report, even an old one: the tests read it and the script shows its age;
+- a run with SharePoint Online among the services: tenant sharing settings (MP.COPILOT.4008, 4009) and per-site facts (4010, 4013, 4018, 4020) are read live;
+- the Active sites export (SharePoint admin center > Sites > Active sites > Export) for the three site tests when SharePoint Online is not connected;
+- Microsoft's recent-activity reports, which cover the last 28 days of sharing links and "Everyone except external users" grants ([Microsoft's article](https://learn.microsoft.com/sharepoint/powershell-for-data-access-governance)). The pack's tests do not read those.
 
 ### If Security & Compliance does not connect
 

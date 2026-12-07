@@ -90,10 +90,13 @@ Some data has no interface a test can read during a run; it only exists as a fil
 | Site permissions across your organization, OneDrive accounts | Same page, the OneDrive report | 4005, 4007 |
 | Content shared with "Everyone except external users" | SharePoint admin center > Reports > Data access governance > Download | 4003 |
 | Content shared with "Everyone" | Same page | 4006 |
+| Active sites | SharePoint admin center > Sites > Active sites > Export | 4013, 4018, 4020, when SharePoint Online is not connected |
 | Microsoft 365 Apps inventory | Microsoft 365 Apps admin center (https://config.office.com) > Inventory > Show all devices > Export | 3003 |
 | Copilot Chat usage report | Microsoft 365 admin center > Reports > Usage > Copilot Chat > Export | 6005 |
 
-The four SharePoint reports need SharePoint Advanced Management or a Microsoft 365 Copilot licence in the tenant. `Request-OversharingReports.ps1` at the top of the repository, or the run script's `-RequestOversharingReports`, asks SharePoint for them and downloads the finished ones into the evidence folder. The two site permissions reports have the same columns and are told apart by the site addresses in them; the two shared-items reports are told apart by the group named in them. A file of either kind with no rows cannot be told apart and is not used.
+The four SharePoint reports need SharePoint Advanced Management or a Microsoft 365 Copilot licence in the tenant. `Request-OversharingReports.ps1` at the top of the repository, or the run script's `-RequestOversharingReports`, asks SharePoint for them and downloads the finished ones into the evidence folder.
+
+Three site tests (4013, 4018, 4020) read the live SharePoint site list first and fall back to the Active sites export when SharePoint Online is not connected. With neither, they give **Investigate** and name both ways to supply the data. The two site permissions reports have the same columns and are told apart by the site addresses in them; the two shared-items reports are told apart by the group named in them. A file of either kind with no rows cannot be told apart and is not used.
 
 Microsoft hides user names in the Copilot readiness and usage reports by default and shows a code in their place. The tests still count correctly; the lists of users in the results then show the codes. To show names, see [Show user details in the reports](https://learn.microsoft.com/microsoft-365/admin/activity-reports/activity-reports#show-user-group-or-site-details-in-usage-reports).
 
