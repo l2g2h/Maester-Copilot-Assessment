@@ -103,6 +103,28 @@
             Portal          = 'SharePoint admin center > Reports > Data access governance > Content shared with "Everyone except external users" or "Everyone" > Download (or the run script switch -RequestOversharingReports)'
             Link            = 'https://learn.microsoft.com/sharepoint/data-access-governance-detailed-eeeu-everyone-permissions-report'
         }
+        [pscustomobject]@{
+            Name            = 'AppsInventory'
+            Title           = 'Microsoft 365 Apps inventory (devices)'
+            Patterns        = @('^updatechannel$', '^lastcontact$')
+            VariantColumn   = $null
+            VariantValue    = $null
+            VariantRule     = $null
+            VariantExpected = $null
+            Portal          = 'Microsoft 365 Apps admin center (https://config.office.com) > Inventory > Show all devices > Export'
+            Link            = 'https://learn.microsoft.com/microsoft-365-apps/admin-center/inventory'
+        }
+        [pscustomobject]@{
+            Name            = 'CopilotChat'
+            Title           = 'Copilot Chat usage report'
+            Patterns        = @('^promptssubmitted$', '^activeusagedays$', '^userprincipalname$')
+            VariantColumn   = $null
+            VariantValue    = $null
+            VariantRule     = $null
+            VariantExpected = $null
+            Portal          = 'Microsoft 365 admin center > Reports > Usage > Copilot Chat > Export'
+            Link            = 'https://learn.microsoft.com/microsoft-365/admin/activity-reports/microsoft-copilot-usage'
+        }
     )
     if ($Name) { return $kinds | Where-Object { $_.Name -eq $Name } }
     $kinds

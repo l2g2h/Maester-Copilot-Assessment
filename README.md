@@ -86,6 +86,8 @@ New-Item -ItemType Directory -Path .\Evidence -Force
 | Microsoft 365 Copilot usage report | Microsoft 365 admin center > Reports > Usage > Microsoft Copilot > Usage tab > Export |
 | Site permissions across your organization (one report for SharePoint, one for OneDrive) | SharePoint admin center > Reports > Data access governance > Site permissions across your organization > Download |
 | Content shared with "Everyone except external users", and with "Everyone" | SharePoint admin center > Reports > Data access governance > Download |
+| Microsoft 365 Apps inventory | Microsoft 365 Apps admin center (https://config.office.com) > Inventory > Show all devices > Export |
+| Copilot Chat usage report | Microsoft 365 admin center > Reports > Usage > Copilot Chat > Export |
 
 Step 4 prints the evidence folder and how many .csv files it holds. A check whose export is missing gives **Investigate** and lists the steps to export it. These checks need no sign-in, so they also run with `-SkipConnect`.
 
