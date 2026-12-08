@@ -192,6 +192,20 @@ git pull
 cd ..
 ```
 
+## Automatic validation
+
+Every pull request and every change on main runs `.github/workflows/validate-pack.yml` on GitHub (Windows, Maester from its source). It contacts no tenant and uses no secret. It fails when:
+
+- a script does not parse;
+- Maester's validator `Test-MtPack` does not accept the pack;
+- a check has no guide (`Test.<ID>.md`);
+- a check ends as Error or returns no row when nothing is connected (the expected result is Investigate for every check);
+- a report with headings and no rows is not reported as Skipped.
+
+It does not prove that a check reads a real tenant correctly; [STATUS.md](STATUS.md) says what has been proven.
+
+This repository stores its history with SHA-256 object IDs, which `actions/checkout` cannot fetch, so the workflow clones with `git` itself. Keep that step when editing the workflow.
+
 ## Keep results out of GitHub
 
 The `Output` folder holds data from the tenant: user names, site addresses, policy names. The `Evidence` folder holds the exported reports, which name users. Never commit either. This repository's `.gitignore` leaves out `Output/` and `Evidence/`, but run the script from a working folder outside the clone anyway.

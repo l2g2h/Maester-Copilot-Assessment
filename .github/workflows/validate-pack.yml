@@ -76,3 +76,12 @@ jobs:
           if ($rows.Count -ne $tests.Count) { throw "Expected $($tests.Count) rows, got $($rows.Count)." }
           $bad = @($rows | Where-Object { "$($_.Result)" -in 'Error', 'NotRun' })
           if ($bad) { $bad | ForEach-Object { "$($_.Id): $($_.Result) $($_.ReasonDetail)" }; throw "$($bad.Count) check(s) ended as Error or NotRun offline." }
+
+          # 4. A report with headings and no rows is "nothing to judge": Skipped, not Investigate.
+          #    (Maester skips by throwing; the error guard in each check must pass a skip on.)
+          $evidence = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'empty-evidence') -Force
+          'Report Refresh Date,User Principal Name,Display Name,Last Activity Date,Last activity date of Word Copilot (UTC),Last activity date of Excel Copilot (UTC),Last activity date of Teams Copilot (UTC),Prompts submitted for All Apps,Report Period' |
+              Set-Content -Path (Join-Path $evidence 'usage.csv') -Encoding utf8
+          $row = Invoke-MtTest -Path ./copilot-readiness -Id 'MP.COPILOT.6001' -Config @{ GlobalSettings = @{ 'CopilotReadiness.EvidencePath' = $evidence.FullName } } -WarningAction SilentlyContinue
+          "MP.COPILOT.6001 with an empty usage report: $($row.Result)"
+          if ("$($row.Result)" -ne 'Skipped') { throw "MP.COPILOT.6001 should be Skipped for an empty report, got $($row.Result)." }

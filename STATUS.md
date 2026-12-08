@@ -6,6 +6,8 @@ Last updated: 2026-12-08. Pack version 0.6.0, 54 checks.
 
 ## Summary
 
+- **Checked automatically on every pull request:** every script parses, `Test-MtPack` accepts the pack, every check has a guide, every check returns Investigate with nothing connected, and an empty report gives Skipped. No tenant is involved.
+
 - **Ran in a real tenant:** 12 checks, in a test tenant that has no Microsoft 365 Copilot licence, signed in as Global Administrator, on 2026-12-04. Two more (MP.COPILOT.1001 and 2009) ran there and correctly found no Copilot licence to measure, so their own logic is still unproven. Since then their connection handling has changed (a missing connection now gives Investigate), and that change has only been tested offline.
 - **Never ran in a tenant:** every check that needs Security & Compliance or SharePoint Online, every check that needs a Copilot licence to have something to measure, every check that reads an exported file, and the ten agent checks.
 - **Scripts:** `Invoke-CopilotReadinessAssessment.ps1` ran end to end on a Windows PC with Graph and Exchange Online; its automatic module install worked there. `Request-OversharingReports.ps1` has never run against a tenant; its decisions were tested with a stand-in for Microsoft's module.
