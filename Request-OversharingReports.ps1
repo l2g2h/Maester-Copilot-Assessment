@@ -17,14 +17,26 @@ same through Microsoft's SharePoint Online module:
   4. Content shared with "Everyone"
 
 For each report it looks at what SharePoint already has:
-  - a finished report: it is downloaded into the evidence folder;
-  - a report still being generated: nothing is done, run the script again later;
-  - no report at all: SharePoint is asked to generate one. THIS IS A CHANGE IN THE TENANT: a report
-    appears under Reports > Data access governance in the SharePoint admin center.
+  - a finished report: the newest one is downloaded into the evidence folder and its age is shown.
+    When it is older than -MaximumReportAgeDays (30 by default) and no newer one is on its way,
+    SharePoint is also asked for a new one;
+  - a report still being generated and none finished: nothing is done, run the script again later;
+  - no report at all: SharePoint is asked to generate one.
+Asking for a report IS A CHANGE IN THE TENANT: a report appears under Reports > Data access
+governance in the SharePoint admin center. Nothing else is changed.
 
 The script never waits. Microsoft states that the first site permissions report takes up to five days
 and later ones up to 24 hours, and that a site permissions report can be generated again only once
-every 30 days. A finished report is never requested again by this script, however old it is.
+every 30 days; that is where the default of 30 comes from. If SharePoint refuses a new report, the
+script says so and carries on with the one it downloaded.
+
+While a report is being generated there is no command that gives the same tenant-wide permission
+counts at once; computing them is what the report does. What you can read straight away:
+  - the newest finished report, even an old one (this script downloads it);
+  - the pack's live SharePoint tests, with SharePoint Online among the services: tenant sharing
+    settings (MP.COPILOT.4008, 4009) and per-site facts (4010, 4013, 4018, 4020);
+  - Microsoft's recent-activity reports (links and "Everyone except external users" grants of the
+    last 28 days), described in the article linked below. The pack's tests do not read those.
 
 What you need:
   - the SharePoint Administrator role; reports 3 and 4 also need the SharePoint Advanced Management
@@ -42,6 +54,11 @@ Address of the SharePoint admin center, for example https://contoso-admin.sharep
 
 .PARAMETER EvidencePath
 Folder the finished reports are downloaded into. Default: Evidence in the current folder. Created when missing.
+
+.PARAMETER MaximumReportAgeDays
+A finished report older than this many days is still downloaded, and a new one is requested as well.
+Default 30, the interval at which Microsoft allows a new site permissions report. 0 requests a new
+report on every run; a large number such as 100000 never requests one while a finished report exists.
 
 .PARAMETER SkipInstall
 Do not install the SharePoint Online module when it is missing; stop instead.
@@ -63,6 +80,9 @@ param(
     [string] $SharePointAdminUrl,
 
     [string] $EvidencePath = (Join-Path (Get-Location) 'Evidence'),
+
+    [ValidateRange(0, 100000)]
+    [int] $MaximumReportAgeDays = 30,
 
     [switch] $SkipInstall,
 
@@ -151,19 +171,37 @@ $summary = foreach ($report in $reports) {
         if ($report.Entity -eq 'PermissionedUsers') { $existing = @($existing | Where-Object { [int]$_.CountOfUsersMoreThan -eq 0 }) }
 
         $finished = $existing | Where-Object { $_.Status -eq 'Completed' } | Sort-Object { [datetime]$_.CreatedDateTime } -Descending | Select-Object -First 1
+        $pending = @($existing | Where-Object { $_.Status -ne 'Completed' })
+        $arguments = @{ ReportEntity = $report.Entity; ReportType = 'Snapshot' }
+        if ($report.Workload) { $arguments.Workload = $report.Workload }
+        foreach ($key in $report.Extra.Keys) { $arguments[$key] = $report.Extra[$key] }
+
         if ($finished) {
             Export-SPODataAccessGovernanceInsight -ReportID $finished.ReportId -DownloadPath $evidenceFolder
+            $age = [int][math]::Floor(((Get-Date) - [datetime]$finished.CreatedDateTime).TotalDays)
             $outcome.Action = 'Downloaded'
-            $outcome.Detail = "Report of $($finished.CreatedDateTime) saved in the evidence folder."
+            $outcome.Detail = "Report of $($finished.CreatedDateTime), $age day(s) old, saved in the evidence folder."
+            if ($age -ge $MaximumReportAgeDays) {
+                if ($pending.Count -gt 0) {
+                    $outcome.Detail += " A newer one is already being generated (status: $(($pending | ForEach-Object { $_.Status } | Select-Object -Unique) -join ', '))."
+                }
+                else {
+                    try {
+                        $requested = Start-SPODataAccessGovernanceInsight @arguments
+                        $outcome.Action = 'Downloaded; new one requested'
+                        $outcome.Detail += " It is older than $MaximumReportAgeDays days, so SharePoint was asked for a new one (status $($requested.Status)). Run this script again later to download it."
+                    }
+                    catch {
+                        $outcome.Detail += " It is older than $MaximumReportAgeDays days, but SharePoint did not accept a request for a new one: $($_.Exception.Message)"
+                    }
+                }
+            }
         }
-        elseif ($existing.Count -gt 0) {
+        elseif ($pending.Count -gt 0) {
             $outcome.Action = 'Still being generated'
-            $outcome.Detail = "Status: $(($existing | ForEach-Object { $_.Status } | Select-Object -Unique) -join ', '). Run this script again later."
+            $outcome.Detail = "Status: $(($pending | ForEach-Object { $_.Status } | Select-Object -Unique) -join ', '). Run this script again later."
         }
         else {
-            $arguments = @{ ReportEntity = $report.Entity; ReportType = 'Snapshot' }
-            if ($report.Workload) { $arguments.Workload = $report.Workload }
-            foreach ($key in $report.Extra.Keys) { $arguments[$key] = $report.Extra[$key] }
             $requested = Start-SPODataAccessGovernanceInsight @arguments
             $outcome.Action = 'Requested'
             $outcome.Detail = "SharePoint was asked to generate it (status $($requested.Status)). Run this script again later to download it."
@@ -177,11 +215,22 @@ $summary = foreach ($report in $reports) {
     $outcome
 }
 
+# Microsoft's portal delivers some of these reports as a ZIP file holding the .csv. The tests read .csv files only,
+# so any archive downloaded during this run is unpacked beside itself.
+foreach ($archive in @(Get-ChildItem -LiteralPath $evidenceFolder -Filter '*.zip' -File | Where-Object { $_.LastWriteTime -ge $started })) {
+    try {
+        Expand-Archive -LiteralPath $archive.FullName -DestinationPath $evidenceFolder -Force
+        Write-Host "  Unpacked $($archive.Name) in the evidence folder."
+    }
+    catch { Write-Warning "Could not unpack $($archive.Name): $($_.Exception.Message) Unpack it by hand; the tests read .csv files only." }
+}
+
 Write-Step 'Step 4 of 4: summary'
 $summary | Format-Table Report, Action -AutoSize | Out-String | Write-Host
 Write-Host "Evidence folder: $evidenceFolder"
-if ($summary | Where-Object { $_.Action -in 'Requested', 'Still being generated' }) {
-    Write-Host 'Some reports are not ready. Microsoft: the first site permissions report takes up to five days, later ones up to 24 hours.' -ForegroundColor Yellow
+if ($summary | Where-Object { $_.Action -in 'Requested', 'Still being generated', 'Downloaded; new one requested' }) {
+    Write-Host 'Some reports are being generated. Microsoft: the first site permissions report takes up to five days, later ones up to 24 hours.' -ForegroundColor Yellow
+    Write-Host 'Meanwhile: a downloaded report, even an old one, is read by the tests; and a run with SharePoint Online among the services gives the tenant sharing settings and per-site facts at once. No command gives the tenant-wide permission counts before the report is ready.' -ForegroundColor Yellow
 }
 if ($summary | Where-Object { $_.Action -in 'Failed', 'Not done' }) {
     Write-Host 'Some reports could not be handled; see the lines above. You can also download them by hand: SharePoint admin center > Reports > Data access governance.' -ForegroundColor Yellow

@@ -4,7 +4,7 @@
   "Guid": "813bc917-67b8-406a-b60f-b723b0ff1946",
   "Name": "Microsoft 365 Copilot readiness",
   "Description": "Checks whether a Microsoft 365 tenant is ready for Microsoft 365 Copilot: licensing and prerequisites, identity, data security, Copilot administration and adoption.",
-  "Version": "0.4.0",
+  "Version": "0.5.0",
   "Publisher": "l2g2h",
   "License": "MIT",
   "RequiresMaester": ">=3.0",
@@ -37,6 +37,11 @@
       "Type": "string",
       "Default": "",
       "Description": "Folder that holds the files exported from the Microsoft admin centers. Empty means the folder Evidence in the current folder."
+    },
+    "CopilotReadiness.FastSiteList": {
+      "Type": "bool",
+      "Default": false,
+      "Description": "Read the SharePoint site list without the detailed attributes. Quicker on a large tenant; label, activity and storage values may then be missing or wrong."
     }
   },
   "Categories": [

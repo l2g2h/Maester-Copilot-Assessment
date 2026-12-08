@@ -31,6 +31,11 @@
     $passed = 0
     $sections = [System.Collections.Generic.List[string]]::new()
     $notRun = [System.Collections.Generic.List[string]]::new()
+    # Could not run: a service is not connected, or the test ended in an error. That is an open item (Investigate).
+    # Anything else that kept a test from running (a licence the tenant lacks, nothing to judge) stays Skipped.
+    $couldNotRun = 0
+    # A wrapped test Maester skipped because the tenant lacks a licence (its reason codes start with NotLicensed).
+    $licenceMissing = 0
 
     foreach ($testId in $Id) {
         $row = @(Invoke-MtTest -Id $testId) | Select-Object -First 1
@@ -50,6 +55,8 @@
             $reason = "$testId was $($outcome.ToLower())"
             if ($outcome -notin 'Skipped', 'NotRun') { $reason = "$testId ended as $outcome" }
             if ($why) { $reason += ": $why" }
+            if ("$($row.ReasonCode)" -in 'ServiceNotConnected', 'OptInServiceNotConnected', 'TestError' -or $outcome -eq 'Error') { $couldNotRun++ }
+            elseif ("$($row.ReasonCode)" -like 'NotLicensed*') { $licenceMissing++ }
             $notRun.Add($reason)
             continue
         }
@@ -57,7 +64,17 @@
     }
 
     if (($failed + $investigate + $passed) -eq 0) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason ("Maester's own test could not run: " + ($notRun -join ' | '))
+        if ($couldNotRun -gt 0) {
+            $text = "To verify: this test could not run, because Maester's own test could not run.`n`n" + (($notRun | ForEach-Object { "- $_" }) -join "`n")
+            $text += "`n`nWhere a service is named above, run the assessment with it in ``-Service`` and run again."
+            Add-MtTestResultDetail -Investigate -Result $text
+            return $false
+        }
+        if ($licenceMissing -gt 0) {
+            Write-CopilotReadinessLicenceMissing -Kind Security -Detail ("Maester's own test did not run: " + ($notRun -join ' | '))
+            return $false
+        }
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason ("Maester's own test did not run: " + ($notRun -join ' | '))
         return $null
     }
 
@@ -70,7 +87,8 @@
         Add-MtTestResultDetail -Result $text
         return $false
     }
-    if ($investigate -gt 0) {
+    # Part of what this test covers could not run, so a pass on the rest cannot stand as a pass.
+    if ($investigate -gt 0 -or $couldNotRun -gt 0 -or $licenceMissing -gt 0) {
         Add-MtTestResultDetail -Investigate -Result $text
         return $false
     }

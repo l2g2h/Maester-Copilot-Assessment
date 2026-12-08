@@ -42,6 +42,13 @@
     }
     $passText = if ($PassMaximum -eq 0) { 'none' } else { "$PassMaximum or less" }
     $text += " Marks: passed at $passText, failed above $InvestigateMaximum."
+    if ($rows.Count) {
+        # Every permission level in the report with its number of grants, so the reader can judge levels this test does not count.
+        $text += "`n`n| Permission level in the report | Grants | Counted as edit or higher |`n| --- | --- | --- |`n"
+        foreach ($level in ($rows | Group-Object { ([string](Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Role definition')).Trim() } | Sort-Object Count -Descending)) {
+            $text += "| $(if ($level.Name) { $level.Name } else { '(empty)' }) | $($level.Count) | $(if ($level.Name -match 'Edit|Contribut|Full Control|Design|Owner|Write') { 'Yes' } else { 'No' }) |`n"
+        }
+    }
     $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
     if ($evidence.Note) { $text += " $($evidence.Note)" }
     if ($band -eq 'Investigate') {

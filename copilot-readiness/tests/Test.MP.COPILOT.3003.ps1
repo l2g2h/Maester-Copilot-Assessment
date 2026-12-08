@@ -47,8 +47,12 @@
         default { $finding }
     }
     $text += " Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%."
-    $text += "`n`n| Update channel in the inventory | Devices |`n| --- | --- |`n"
-    foreach ($channel in $channels) { $text += "| $(if ($channel.Name) { $channel.Name } else { '(empty)' }) | $($channel.Count) |`n" }
+    $text += "`n`n| Update channel in the inventory | Devices | Eligible per Microsoft |`n| --- | --- | --- |`n"
+    foreach ($channel in $channels) {
+        $eligibleText = if ($channel.Name -in 'Current Channel', 'Monthly Enterprise Channel') { 'Yes' } else { 'Not named as eligible by Microsoft' }
+        $text += "| $(if ($channel.Name) { $channel.Name } else { '(empty)' }) | $($channel.Count) | $eligibleText |`n"
+    }
+    $text += "`n`nMicrosoft names Current Channel and Monthly Enterprise Channel as eligible in its [Copilot readiness report](https://learn.microsoft.com/microsoft-365/admin/activity-reports/microsoft-365-copilot-readiness) (checked 2026-12-07). Preview channels and others are listed above and not counted. Microsoft changes this from time to time, so check that page before acting on the devices marked not eligible."
     $text += "`n`nThis counts devices, not users. Source: $($evidence.File), $($rows.Count) rows."
     if ($evidence.Note) { $text += " $($evidence.Note)" }
     if ($band -eq 'Investigate') {

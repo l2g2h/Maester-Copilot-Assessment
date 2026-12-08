@@ -11,11 +11,13 @@
         Area = 'Data security and governance',
         ResourceType = 'Tenant',
         Severity = 'Medium',
-        Service = 'SecurityCompliance'
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
+
+    if (-not (Test-CopilotReadinessService -Service 'SecurityCompliance')) { return $false }
 
     if (-not (Get-Command -Name 'Get-AutoSensitivityLabelPolicy' -ErrorAction SilentlyContinue)) {
         Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'The command Get-AutoSensitivityLabelPolicy is not available in this Security & Compliance session, so auto-labelling policies cannot be read.'

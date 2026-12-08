@@ -2,6 +2,8 @@ A sensitivity label on a site (a container label) sets the site's privacy, exter
 
 This test counts the sites that carry a label. OneDrive and SharePoint's system sites are left out. The pass mark, 50% by default, is this pack's convention and not a Microsoft limit; change it with the test's `MinimumLabeledPercent` parameter.
 
+The site list comes from the live SharePoint Online connection. When SharePoint Online is not connected, the test reads the Active sites export instead: **SharePoint admin center** > **Sites** > **Active sites** > **Export**, saved in the evidence folder (`Evidence` in the folder you run from, or the folder given with `-EvidencePath`). The export's dates are the last activity on a site, which includes viewing; the live list has the last content change. With neither source the result is **Investigate**, with both ways to supply the data.
+
 #### Remediation action
 
 1. Enable sensitivity labels for containers and publish labels with site settings.

@@ -11,16 +11,18 @@
         Area = 'Licensing and prerequisites',
         ResourceType = 'User',
         Severity = 'Medium',
-        Service = ('Graph', 'ExchangeOnline')
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
 
+    if (-not (Test-CopilotReadinessService -Service 'Graph', 'ExchangeOnline')) { return $false }
+
     $licensed = @(Get-CopilotReadinessLicensedUser | Where-Object { $_.accountEnabled })
     if ($licensed.Count -eq 0) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'No enabled user holds a licence that includes Microsoft 365 Copilot, so there is nobody to check.'
-        return $null
+        Write-CopilotReadinessLicenceMissing -Kind Copilot -Detail 'No enabled user holds a licence that includes Microsoft 365 Copilot, so there is nobody whose mailbox could be checked.'
+        return $false
     }
 
     $mailboxNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

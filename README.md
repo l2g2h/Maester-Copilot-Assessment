@@ -68,7 +68,18 @@ By default it also shows Maester's own detailed progress messages, so a slow ste
 | plus ExchangeOnline, SecurityCompliance | Mailbox, labels, DLP, retention, audit, auto-labelling, Insider Risk |
 | plus SharePointOnline | Sharing settings and the per-site checks. Needs an app registration for PnP PowerShell: see [Register an application for PnP PowerShell](https://pnp.github.io/powershell/articles/registerapplication.html) |
 
-Tests whose service is not connected are reported as Skipped, with the reason.
+Tests whose service is not connected are reported as **Investigate**, with the service to connect.
+
+### What the result words mean
+
+| Result | Meaning in this assessment |
+| --- | --- |
+| **Passed** | The check ran and the tenant meets it. Information rows (tag `Information`) always pass and only report figures. |
+| **Failed** | The check ran and the tenant does not meet it. |
+| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or one of Maester's own tests ended in an error; or a **licence gap**: no Microsoft 365 Copilot licence yet ("nothing to assess yet"), or a licence for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
+| **Skipped** | The check ran and had nothing to judge for a reason that is not a gap: an empty report, too few users to measure a spread, a setting this version of a connection does not report. |
+
+A check that could not run, or that had no licence to work on, is never shown as Skipped, so a run cannot look cleaner than it is.
 
 ### Tests that read exported reports
 
@@ -86,6 +97,7 @@ New-Item -ItemType Directory -Path .\Evidence -Force
 | Microsoft 365 Copilot usage report | Microsoft 365 admin center > Reports > Usage > Microsoft Copilot > Usage tab > Export |
 | Site permissions across your organization (one report for SharePoint, one for OneDrive) | SharePoint admin center > Reports > Data access governance > Site permissions across your organization > Download |
 | Content shared with "Everyone except external users", and with "Everyone" | SharePoint admin center > Reports > Data access governance > Download |
+| Active sites (only needed when SharePoint Online is not connected) | SharePoint admin center > Sites > Active sites > Export |
 | Microsoft 365 Apps inventory | Microsoft 365 Apps admin center (https://config.office.com) > Inventory > Show all devices > Export |
 | Copilot Chat usage report | Microsoft 365 admin center > Reports > Usage > Copilot Chat > Export |
 
@@ -95,9 +107,9 @@ Step 4 prints the evidence folder and how many .csv files it holds. A check whos
 
 Seven checks (MP.COPILOT.4001 to 4007) read SharePoint's data access governance reports from the evidence folder. The reports need SharePoint Advanced Management or a Microsoft 365 Copilot licence in the tenant. There are two ways to get them.
 
-**By hand.** Download the four reports from the SharePoint admin center (table above) into the evidence folder.
+**By hand.** Download the four reports from the SharePoint admin center (table above) into the evidence folder. The two shared-items reports download as a ZIP file: unpack it and put the .csv file in the evidence folder.
 
-**With the script.** `Request-OversharingReports.ps1` uses Microsoft's SharePoint Online module. For each report it downloads a finished one, leaves one that is still being generated alone, and asks SharePoint to generate one when none exists. It never waits: Microsoft states that the first site permissions report takes up to five days and later ones up to 24 hours. Run it, come back later, run it again.
+**With the script.** `Request-OversharingReports.ps1` uses Microsoft's SharePoint Online module. For each report it downloads the newest finished one and shows its age, asks for a new one when that is older than 30 days, leaves one that is still being generated alone, and asks SharePoint to generate one when none exists. It never waits: Microsoft states that the first site permissions report takes up to five days and later ones up to 24 hours. Run it, come back later, run it again.
 
 ```powershell
 .\Maester-Copilot-Assessment\Request-OversharingReports.ps1 -SharePointAdminUrl https://contoso-admin.sharepoint.com
@@ -115,13 +127,20 @@ Before you use the script:
 - **Asking for a report changes the tenant**: a report appears under Reports > Data access governance. Nothing else is changed. That is why it only happens when you ask for it.
 - You need the SharePoint Administrator role; the two shared-items reports also need the SharePoint Advanced Management Administrator role.
 - The module `Microsoft.Online.SharePoint.PowerShell` is installed for the current user when missing. It is written for Windows PowerShell; in PowerShell 7 the script loads it through Windows PowerShell compatibility. If that fails on your PC, run `Request-OversharingReports.ps1` in Windows PowerShell 5.1.
-- A finished report is never requested again, however old it is. To refresh one, generate it again in the SharePoint admin center (Microsoft allows the site permissions report once every 30 days).
+- The newest finished report is always downloaded and its age is shown. When it is older than 30 days (`-MaximumReportAgeDays`, the interval at which Microsoft allows a new site permissions report) a new one is requested as well; if SharePoint refuses, the script says so and carries on.
+
+**While a report is being generated** there is no command that gives the same tenant-wide permission counts at once; computing them is what the report does. What you can use straight away:
+
+- the newest finished report, even an old one: the tests read it and the script shows its age;
+- a run with SharePoint Online among the services: tenant sharing settings (MP.COPILOT.4008, 4009) and per-site facts (4010, 4013, 4018, 4020) are read live;
+- the Active sites export (SharePoint admin center > Sites > Active sites > Export) for the three site tests when SharePoint Online is not connected;
+- Microsoft's recent-activity reports, which cover the last 28 days of sharing links and "Everyone except external users" grants ([Microsoft's article](https://learn.microsoft.com/sharepoint/powershell-for-data-access-governance)). The pack's tests do not read those.
 
 ### If Security & Compliance does not connect
 
 On some PCs the Windows sign-in window for Security & Compliance never opens and the sign-in table shows `Security & Compliance  Failed  Unknown Status: Unexpected`. The script then tries once more through the browser by itself. If you connect by hand (`Connect-IPPSSession -DisableWAM`), run the script afterwards with `-SkipConnect`; it clears Maester's remembered session list first, so the new connection is seen.
 
-The end of the run and the top of `summary.md` name any service that did not connect, so a run with skipped tests is not mistaken for a complete one.
+The end of the run and the top of `summary.md` name any service that did not connect, so a run with tests that could not run is not mistaken for a complete one.
 
 ### Options
 
@@ -130,6 +149,7 @@ The end of the run and the top of `summary.md` name any service that did not con
 | `-Service` | Services to sign in to. Default: Graph. |
 | `-OutputPath` | Where the run folders go. Default: `Output` in the current folder. |
 | `-EvidencePath` | Folder with the files exported from the admin centers. Default: `Evidence` in the current folder. |
+| `-FastSiteList` | Read the SharePoint site list without its detailed attributes. Quicker on a large tenant; label, activity and storage values may then be missing or wrong. Default: detailed. |
 | `-RequestOversharingReports` | Ask SharePoint for the oversharing reports and download the finished ones before the tests run. Needs `-SharePointAdminUrl`. Off by default. |
 | `-MaesterPath` | Path to Maester.psd1 or to a clone of Maester. |
 | `-TenantId` | Tenant to sign in to. |

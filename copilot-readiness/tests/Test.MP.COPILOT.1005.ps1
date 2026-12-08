@@ -11,11 +11,13 @@
         Area = 'Licensing and prerequisites',
         ResourceType = 'Tenant',
         Severity = 'Medium',
-        Service = 'Graph'
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
+
+    if (-not (Test-CopilotReadinessService -Service 'Graph')) { return $false }
 
     # Microsoft 365 Apps for enterprise (device). String ID from Microsoft's licensing reference.
     $deviceSkuPartNumber = 'OFFICE_PROPLUS_DEVICE1'

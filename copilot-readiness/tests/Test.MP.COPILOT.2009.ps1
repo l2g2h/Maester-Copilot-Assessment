@@ -11,17 +11,23 @@
         Area = 'Identity and access',
         ResourceType = 'User',
         Severity = 'High',
-        Service = 'Graph',
-        License = 'AAD_PREMIUM_P2'
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
 
+    if (-not (Test-CopilotReadinessService -Service 'Graph')) { return $false }
+    # Risky-user data comes from Microsoft Entra ID Protection, which needs Microsoft Entra ID P2.
+    if ((Get-MtLicenseInformation -Product EntraID) -notin 'P2', 'Governance') {
+        Write-CopilotReadinessLicenceMissing -Kind Security -Detail 'The tenant has no Microsoft Entra ID P2 licence, so Microsoft Entra ID Protection keeps no list of risky users to compare with the Copilot licence holders.'
+        return $false
+    }
+
     $licensed = @(Get-CopilotReadinessLicensedUser)
     if ($licensed.Count -eq 0) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'No user holds a licence that includes Microsoft 365 Copilot, so there is nobody to compare with the risky users list.'
-        return $null
+        Write-CopilotReadinessLicenceMissing -Kind Copilot -Detail 'No user holds a licence that includes Microsoft 365 Copilot, so there is nobody to compare with the risky users list.'
+        return $false
     }
 
     $risky = @(Invoke-MtGraphRequest -RelativeUri 'identityProtection/riskyUsers' -Filter "riskState eq 'atRisk'" -Select 'id', 'riskLevel', 'riskLastUpdatedDateTime')

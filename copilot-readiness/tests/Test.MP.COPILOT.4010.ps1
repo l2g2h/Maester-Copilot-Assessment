@@ -12,11 +12,13 @@
         ResourceType = 'Site',
         Severity = 'Info',
         Tag = 'Information',
-        Service = 'SharePointOnline'
+        Service = 'None'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
+
+    if (-not (Test-CopilotReadinessService -Service 'SharePointOnline')) { return $false }
 
     $sites = @(Get-CopilotReadinessSite)
     if ($sites.Count -eq 0) {

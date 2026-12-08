@@ -125,6 +125,17 @@
             Portal          = 'Microsoft 365 admin center > Reports > Usage > Copilot Chat > Export'
             Link            = 'https://learn.microsoft.com/microsoft-365/admin/activity-reports/microsoft-copilot-usage'
         }
+        [pscustomobject]@{
+            Name            = 'ActiveSites'
+            Title           = 'SharePoint Active sites export'
+            Patterns        = @('^lastactivityutc$', '^storageusedgb$', '^filesviewedoredited$')
+            VariantColumn   = $null
+            VariantValue    = $null
+            VariantRule     = $null
+            VariantExpected = $null
+            Portal          = 'SharePoint admin center > Sites > Active sites > Export'
+            Link            = 'https://learn.microsoft.com/sharepoint/site-lifecycle-management'
+        }
     )
     if ($Name) { return $kinds | Where-Object { $_.Name -eq $Name } }
     $kinds
