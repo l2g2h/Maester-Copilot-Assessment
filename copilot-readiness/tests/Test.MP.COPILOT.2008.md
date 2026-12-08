@@ -1,6 +1,6 @@
 Guests and third-party apps are two ways content leaves the tenant. This looks at three tenant settings: what guests can read in the directory, who may invite guests, and whether users may consent to apps on their own.
 
-This pack does not check this itself. It runs Maester's own tests **CISA.MS.AAD.8.1** and **CISA.MS.AAD.8.2** and **CISA.MS.AAD.5.2** and shows their results here, so the Copilot readiness results are complete in one place. When none of them can run, for example because a licence or connection is missing, this test is skipped with the same reason.
+This pack does not check this itself. It runs Maester's own tests **CISA.MS.AAD.8.1** and **CISA.MS.AAD.8.2** and **CISA.MS.AAD.5.2** and shows their results here, so the Copilot readiness results are complete in one place. When none of them can run because a connection or a licence is missing, the result is **Investigate**, with the reasons; when only some can run, a pass on those is shown as **Investigate** too, because part of the check is missing.
 
 #### Remediation action
 

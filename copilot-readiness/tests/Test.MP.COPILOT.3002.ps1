@@ -26,32 +26,38 @@
         [int] $InvestigateMinimumPercent = 50
     )
 
-    $evidence = Get-CopilotReadinessEvidence -Kind 'CopilotReadiness'
-    if (-not $evidence.Found) { Write-CopilotReadinessEvidenceMissing -Evidence $evidence; return $false }
+    try {
+        $evidence = Get-CopilotReadinessEvidence -Kind 'CopilotReadiness'
+        if (-not $evidence.Found) { Write-CopilotReadinessEvidenceMissing -Evidence $evidence; return $false }
 
-    $candidates = @($evidence.Rows | Where-Object {
-            (Get-CopilotReadinessEvidenceValue -Row $_ -Pattern '^hascopilotlicen[sc]e(been)?assigned$' -As Flag) -eq $false -and
-            (Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Suggested candidate for Copilot' -As Flag) -eq $true
-        })
-    if ($candidates.Count -eq 0) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "The readiness report ($($evidence.File)) suggests no unlicensed user as a candidate, so there is nothing to measure."
-        return $null
-    }
-    $eligible = @($candidates | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Uses eligible update channel' -As Flag) -eq $true }).Count
-    $percent = [math]::Round(100.0 * $eligible / $candidates.Count, 1)
-    $band = Get-CopilotReadinessBand -Value $percent -PassMark $PassMinimumPercent -InvestigateMark $InvestigateMinimumPercent -HigherIsBetter
+        $candidates = @($evidence.Rows | Where-Object {
+                (Get-CopilotReadinessEvidenceValue -Row $_ -Pattern '^hascopilotlicen[sc]e(been)?assigned$' -As Flag) -eq $false -and
+                (Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Suggested candidate for Copilot' -As Flag) -eq $true
+            })
+        if ($candidates.Count -eq 0) {
+            Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "The readiness report ($($evidence.File)) suggests no unlicensed user as a candidate, so there is nothing to measure."
+            return $null
+        }
+        $eligible = @($candidates | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Uses eligible update channel' -As Flag) -eq $true }).Count
+        $percent = [math]::Round(100.0 * $eligible / $candidates.Count, 1)
+        $band = Get-CopilotReadinessBand -Value $percent -PassMark $PassMinimumPercent -InvestigateMark $InvestigateMinimumPercent -HigherIsBetter
 
-    $text = switch ($band) {
-        'Passed' { "Well done. $percent% of the suggested candidates are on an eligible update channel ($eligible of $($candidates.Count)). Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
-        'Investigate' { "To look into. $percent% of the suggested candidates are on an eligible update channel ($eligible of $($candidates.Count)). Move the others to an eligible channel before licensing them. Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
-        default { "$percent% of the suggested candidates are on an eligible update channel ($eligible of $($candidates.Count)). Move the others to an eligible channel before licensing them. Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+        $text = switch ($band) {
+            'Passed' { "Well done. $percent% of the suggested candidates are on an eligible update channel ($eligible of $($candidates.Count)). Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+            'Investigate' { "To look into. $percent% of the suggested candidates are on an eligible update channel ($eligible of $($candidates.Count)). Move the others to an eligible channel before licensing them. Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+            default { "$percent% of the suggested candidates are on an eligible update channel ($eligible of $($candidates.Count)). Move the others to an eligible channel before licensing them. Marks: passed at $PassMinimumPercent% or more, failed below $InvestigateMinimumPercent%." }
+        }
+        $text += "`n`nSource: $($evidence.File), $(@($evidence.Rows).Count) rows."
+        if ($evidence.Note) { $text += " $($evidence.Note)" }
+        if ($band -eq 'Investigate') {
+            Add-MtTestResultDetail -Investigate -Result $text
+            return $false
+        }
+        Add-MtTestResultDetail -Result $text
+        return ($band -eq 'Passed')
     }
-    $text += "`n`nSource: $($evidence.File), $(@($evidence.Rows).Count) rows."
-    if ($evidence.Note) { $text += " $($evidence.Note)" }
-    if ($band -eq 'Investigate') {
-        Add-MtTestResultDetail -Investigate -Result $text
+    catch {
+        Write-CopilotReadinessCouldNotRun -ErrorRecord $_
         return $false
     }
-    Add-MtTestResultDetail -Result $text
-    return ($band -eq 'Passed')
 }

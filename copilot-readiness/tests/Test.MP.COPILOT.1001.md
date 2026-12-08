@@ -2,7 +2,7 @@ Microsoft 365 Copilot is licensed per user. Licences that are bought and not ass
 
 The pass mark (90% assigned by default) is this pack's own convention, not a Microsoft limit. Change it with the test's `MinimumAssignedPercent` parameter.
 
-The test is skipped when the tenant has no subscription that includes Microsoft 365 Copilot.
+When the tenant has no subscription that includes Microsoft 365 Copilot the result is **Investigate** ("nothing to assess yet"), so the row stays open until licences exist.
 
 #### Remediation action
 

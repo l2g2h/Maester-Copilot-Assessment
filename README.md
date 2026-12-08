@@ -70,13 +70,33 @@ By default it also shows Maester's own detailed progress messages, so a slow ste
 
 Tests whose service is not connected are reported as **Investigate**, with the service to connect.
 
+How far each check and script has been tested is listed in [STATUS.md](STATUS.md).
+
+### What the results files hold
+
+`results.json` and `results.csv` hold one row per check with the same fields; `summary.md` is a short page for people.
+
+| Field | Holds |
+| --- | --- |
+| `Id`, `Title` | The check's ID (MP.COPILOT.n) and its title. |
+| `Area` | One of six headings: Licensing and prerequisites; Identity and access; Device, app, and network readiness; Data security and governance; Copilot administration and agents; Adoption and operating model. |
+| `Severity` | Critical, High, Medium, Low or Info. |
+| `Result` | Passed, Failed, Investigate or Skipped (see the next table). |
+| `ReasonCode`, `ReasonDetail` | Maester's short reason for a result that is not a plain pass or fail. |
+| `Detail` | What the check found, as markdown. |
+| `Tag` | `Evidence` (reads an exported file), `Manual` (a person verifies), `Information` (figures only). |
+| `Recommendation` | What to do about it: the "Remediation action" section of the check's guide, as markdown. |
+| `Links` | The "Related links" section of the check's guide, as markdown. |
+
+Other tools read these files (the Word export in the Secure Score repository, for example), so fields are added, not renamed. The run folder is named `yyyyMMdd-HHmmss`.
+
 ### What the result words mean
 
 | Result | Meaning in this assessment |
 | --- | --- |
 | **Passed** | The check ran and the tenant meets it. Information rows (tag `Information`) always pass and only report figures. |
 | **Failed** | The check ran and the tenant does not meet it. |
-| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or one of Maester's own tests ended in an error; or a **licence gap**: no Microsoft 365 Copilot licence yet ("nothing to assess yet"), or a licence for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
+| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or the check ended in an error (the text then starts "To verify: this test could not run"); or a **licence gap**: no Microsoft 365 Copilot licence yet ("nothing to assess yet"), or a licence for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
 | **Skipped** | The check ran and had nothing to judge for a reason that is not a gap: an empty report, too few users to measure a spread, a setting this version of a connection does not report. |
 
 A check that could not run, or that had no licence to work on, is never shown as Skipped, so a run cannot look cleaner than it is.

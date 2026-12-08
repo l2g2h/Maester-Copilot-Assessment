@@ -279,7 +279,18 @@ $rows = @(Invoke-MtTest -Path $packPath -Config $runConfig -Verbose:$detail)
 if ($ExcludeManual) { $rows = @($rows | Where-Object { @($_.Tag) -notcontains 'Manual' }) }
 if ($rows.Count -eq 0) { throw 'The pack returned no results. Run Test-MtPack on the pack folder to see why.' }
 
+# Each row also carries the remediation text and the links of the test's guide (Test.<ID>.md beside the test),
+# so a report built from results.json can show what to do without opening the pack.
+function Get-GuideSection {
+    param([string] $Guide, [string] $Heading)
+    $match = [regex]::Match($Guide, "(?ms)^#### $([regex]::Escape($Heading))\s*\r?\n(.*?)(?=^#### |^<!---|\z)")
+    if ($match.Success) { $match.Groups[1].Value.Trim() } else { '' }
+}
+$guideFolder = Join-Path $packPath 'tests'
+
 $flat = foreach ($row in ($rows | Sort-Object Id)) {
+    $guidePath = Join-Path $guideFolder "Test.$($row.Id).md"
+    $guide = if (Test-Path -LiteralPath $guidePath -PathType Leaf) { Get-Content -LiteralPath $guidePath -Raw } else { '' }
     [pscustomobject][ordered]@{
         Id           = $row.Id
         Title        = $row.Title
@@ -290,6 +301,8 @@ $flat = foreach ($row in ($rows | Sort-Object Id)) {
         ReasonDetail = "$($row.ReasonDetail)".Trim()
         Detail       = "$($row.ResultDetail.TestResult)".Trim()
         Tag          = (@($row.Tag) -join '; ')
+        Recommendation = Get-GuideSection -Guide $guide -Heading 'Remediation action'
+        Links          = Get-GuideSection -Guide $guide -Heading 'Related links'
     }
 }
 
@@ -310,7 +323,7 @@ $lines.Add('')
 $lines.Add("Evidence folder: $($evidenceFiles.Count) .csv file(s) found.")
 if ($notConnected.Count -gt 0) {
     $lines.Add('')
-    $lines.Add("**Not connected: $($notConnected -join ', ').** The tests that need these services were skipped; this run is incomplete for them.")
+    $lines.Add("**Not connected: $($notConnected -join ', ').** The tests that need these services could not run and show Investigate; this run is incomplete for them.")
 }
 $lines.Add('')
 $lines.Add((($counts | ForEach-Object { "$($_.Name): $($_.Count)" }) -join ' | '))

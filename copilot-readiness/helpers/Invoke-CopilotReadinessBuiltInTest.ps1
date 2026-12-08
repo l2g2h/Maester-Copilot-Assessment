@@ -23,7 +23,11 @@
     [OutputType([bool])]
     param(
         [Parameter(Mandatory)]
-        [string[]] $Id
+        [string[]] $Id,
+
+        # For Maester tests that skip only when they could not read their data (the Copilot Studio agent tests):
+        # any skip then counts as could not run and gives Investigate.
+        [switch] $SkipMeansCouldNotRun
     )
 
     $failed = 0
@@ -55,7 +59,7 @@
             $reason = "$testId was $($outcome.ToLower())"
             if ($outcome -notin 'Skipped', 'NotRun') { $reason = "$testId ended as $outcome" }
             if ($why) { $reason += ": $why" }
-            if ("$($row.ReasonCode)" -in 'ServiceNotConnected', 'OptInServiceNotConnected', 'TestError' -or $outcome -eq 'Error') { $couldNotRun++ }
+            if ($SkipMeansCouldNotRun -or "$($row.ReasonCode)" -in 'ServiceNotConnected', 'OptInServiceNotConnected', 'TestError' -or $outcome -eq 'Error') { $couldNotRun++ }
             elseif ("$($row.ReasonCode)" -like 'NotLicensed*') { $licenceMissing++ }
             $notRun.Add($reason)
             continue

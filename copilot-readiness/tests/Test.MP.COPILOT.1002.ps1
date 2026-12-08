@@ -26,33 +26,39 @@
         [int] $InvestigateMaximumPercent = 10
     )
 
-    $evidence = Get-CopilotReadinessEvidence -Kind 'CopilotUsage'
-    if (-not $evidence.Found) { Write-CopilotReadinessEvidenceMissing -Evidence $evidence; return $false }
-    $rows = @($evidence.Rows)
-    if ($rows.Count -eq 0) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "The usage report ($($evidence.File)) has no rows, so there is nothing to measure."
-        return $null
-    }
+    try {
+        $evidence = Get-CopilotReadinessEvidence -Kind 'CopilotUsage'
+        if (-not $evidence.Found) { Write-CopilotReadinessEvidenceMissing -Evidence $evidence; return $false }
+        $rows = @($evidence.Rows)
+        if ($rows.Count -eq 0) {
+            Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "The usage report ($($evidence.File)) has no rows, so there is nothing to measure."
+            return $null
+        }
 
-    $unused = @($rows | Where-Object { -not (Get-CopilotReadinessEvidenceValue -Row $_ -Pattern '^lastactivitydate(utc)?$' -As Date) })
-    $percent = [math]::Round(100.0 * $unused.Count / $rows.Count, 1)
-    $band = Get-CopilotReadinessBand -Value $percent -PassMark $PassMaximumPercent -InvestigateMark $InvestigateMaximumPercent
+        $unused = @($rows | Where-Object { -not (Get-CopilotReadinessEvidenceValue -Row $_ -Pattern '^lastactivitydate(utc)?$' -As Date) })
+        $percent = [math]::Round(100.0 * $unused.Count / $rows.Count, 1)
+        $band = Get-CopilotReadinessBand -Value $percent -PassMark $PassMaximumPercent -InvestigateMark $InvestigateMaximumPercent
 
-    $text = switch ($band) {
-        'Passed' { "Well done. $($unused.Count) of $($rows.Count) Copilot licensed users ($percent%) show no Copilot activity in the report. Marks: passed at $PassMaximumPercent% or less, failed above $InvestigateMaximumPercent%." }
-        'Investigate' { "To look into. $($unused.Count) of $($rows.Count) Copilot licensed users ($percent%) show no Copilot activity in the report. Marks: passed at $PassMaximumPercent% or less, failed above $InvestigateMaximumPercent%." }
-        default { "$($unused.Count) of $($rows.Count) Copilot licensed users ($percent%) show no Copilot activity in the report. Marks: passed at $PassMaximumPercent% or less, failed above $InvestigateMaximumPercent%." }
+        $text = switch ($band) {
+            'Passed' { "Well done. $($unused.Count) of $($rows.Count) Copilot licensed users ($percent%) show no Copilot activity in the report. Marks: passed at $PassMaximumPercent% or less, failed above $InvestigateMaximumPercent%." }
+            'Investigate' { "To look into. $($unused.Count) of $($rows.Count) Copilot licensed users ($percent%) show no Copilot activity in the report. Marks: passed at $PassMaximumPercent% or less, failed above $InvestigateMaximumPercent%." }
+            default { "$($unused.Count) of $($rows.Count) Copilot licensed users ($percent%) show no Copilot activity in the report. Marks: passed at $PassMaximumPercent% or less, failed above $InvestigateMaximumPercent%." }
+        }
+        if ($unused.Count) {
+            $text += "`n`nUsers with no activity (first 20):`n`n| User |`n| --- |`n"
+            foreach ($row in ($unused | Select-Object -First 20)) { $text += "| $(Get-CopilotReadinessEvidenceValue -Row $row -Pattern '^(userprincipalname|username)$') |`n" }
+        }
+        $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
+        if ($evidence.Note) { $text += " $($evidence.Note)" }
+        if ($band -eq 'Investigate') {
+            Add-MtTestResultDetail -Investigate -Result $text
+            return $false
+        }
+        Add-MtTestResultDetail -Result $text
+        return ($band -eq 'Passed')
     }
-    if ($unused.Count) {
-        $text += "`n`nUsers with no activity (first 20):`n`n| User |`n| --- |`n"
-        foreach ($row in ($unused | Select-Object -First 20)) { $text += "| $(Get-CopilotReadinessEvidenceValue -Row $row -Pattern '^(userprincipalname|username)$') |`n" }
-    }
-    $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
-    if ($evidence.Note) { $text += " $($evidence.Note)" }
-    if ($band -eq 'Investigate') {
-        Add-MtTestResultDetail -Investigate -Result $text
+    catch {
+        Write-CopilotReadinessCouldNotRun -ErrorRecord $_
         return $false
     }
-    Add-MtTestResultDetail -Result $text
-    return ($band -eq 'Passed')
 }

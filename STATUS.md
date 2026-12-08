@@ -1,0 +1,84 @@
+# What has been proven, and what has not
+
+This page says, for every check and script in this repository, how far it has been tested. It is kept current with every change. "Offline" means the check was run with made-up Contoso data on a development machine; it does not mean the check has seen a real tenant or a real exported file.
+
+Last updated: 2026-12-08. Pack version 0.6.0, 46 checks.
+
+## Summary
+
+- **Ran in a real tenant:** 12 checks, in a test tenant that has no Microsoft 365 Copilot licence, signed in as Global Administrator, on 2026-12-04. Since then their connection handling has changed (a missing connection now gives Investigate), and that change has only been tested offline.
+- **Never ran in a tenant:** every check that needs Security & Compliance or SharePoint Online, every check that needs a Copilot licence to have something to measure, every check that reads an exported file, and the two agent checks.
+- **Scripts:** `Invoke-CopilotReadinessAssessment.ps1` ran end to end on a Windows PC with Graph and Exchange Online; its automatic module install worked there. `Request-OversharingReports.ps1` has never run against a tenant; its decisions were tested with a stand-in for Microsoft's module.
+- **Not checked at all:** PSScriptAnalyzer; installing the pack with `Install-MtPack` (there is no release yet); a run as a low-privilege account.
+
+## Tenant test stages
+
+| Stage | Adds | State |
+| --- | --- | --- |
+| 1 | Microsoft Graph | Done 2026-12-04 |
+| 2 | Exchange Online and Security & Compliance | Exchange Online done; Security & Compliance never connected on the test PC (a sign-in fault since worked around in the run script; the workaround is untested) |
+| 3 | SharePoint Online | Not started |
+| 4 | Stages 1 to 3 as a low-privilege account | Not started |
+
+## Every check
+
+| ID | Check | How it gets its answer | Tested |
+| --- | --- | --- | --- |
+| MP.COPILOT.1001 | Purchased Microsoft 365 Copilot licences are assigned. | Reads the tenant | Offline only, made-up data |
+| MP.COPILOT.1002 | Copilot licences are in use. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.1003 | Users Microsoft suggests as candidates for a Copilot licence. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.1004 | Copilot licence count in the directory and in the readiness report. | Reads an exported file and the tenant | Offline only, made-up data |
+| MP.COPILOT.1005 | Microsoft 365 Apps is not licensed per device where Copilot is used. | Reads the tenant | Ran in a tenant (Stage 1, 2026-12-04) |
+| MP.COPILOT.1006 | Copilot licensed users have an Exchange Online mailbox. | Reads the tenant | Offline only, made-up data |
+| MP.COPILOT.1007 | Copilot-related features included in the tenant's subscriptions. | Reads the tenant | Ran in a tenant (Stage 1, 2026-12-04) |
+| MP.COPILOT.2001 | Multifactor authentication is required for all users. | Runs Maester's MT.1007 | Ran in a tenant (Stage 1, 2026-12-04) |
+| MP.COPILOT.2002 | Legacy authentication is blocked. | Runs Maester's CISA.MS.AAD.1.1 | Ran in a tenant (Stage 1, 2026-12-04) |
+| MP.COPILOT.2003 | The number of Global Administrators is small. | Runs Maester's CISA.MS.AAD.7.1 | Ran in a tenant (Stage 1, 2026-12-04) |
+| MP.COPILOT.2004 | Number of guest accounts in the directory. | Reads the tenant | Ran in a tenant (Stage 1, 2026-12-04) |
+| MP.COPILOT.2006 | All member users are registered for multifactor authentication. | Runs Maester's CIS.M365.5.2.3.4 | Ran in a tenant (Stage 1, 2026-12-04) |
+| MP.COPILOT.2007 | Highly privileged roles are not held permanently. | Runs Maester's CISA.MS.AAD.7.4 | Ran in a tenant (Stage 1, 2026-12-04) |
+| MP.COPILOT.2008 | Guest access, guest invitations and user consent to apps are restricted. | Runs Maester's CISA.MS.AAD.8.1, CISA.MS.AAD.8.2, CISA.MS.AAD.5.2 | Ran in a tenant (Stage 1, 2026-12-04) |
+| MP.COPILOT.2009 | No Copilot licensed user is flagged as at risk. | Reads the tenant | Offline only, made-up data |
+| MP.COPILOT.3001 | Copilot licensed users are on an eligible Microsoft 365 Apps update channel. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.3002 | Suggested Copilot candidates are on an eligible Microsoft 365 Apps update channel. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.3003 | Devices are on an eligible Microsoft 365 Apps update channel (inventory). | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.4001 | SharePoint sites with uniquely permissioned items. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.4002 | Private SharePoint sites reachable by very many users. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.4003 | "Everyone except external users" granted edit rights or higher. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.4004 | "Anyone" links on SharePoint sites. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.4005 | OneDrive accounts reachable by many users. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.4006 | Items shared with "Everyone". | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.4007 | "Anyone" links in OneDrive. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.4008 | External sharing of SharePoint and OneDrive is limited. | Runs Maester's CISA.MS.SHAREPOINT.1.1, CISA.MS.SHAREPOINT.1.2 | Offline only, made-up data |
+| MP.COPILOT.4009 | The default sharing link is for specific people. | Runs Maester's CISA.MS.SHAREPOINT.2.1 | Offline only, made-up data |
+| MP.COPILOT.4010 | Sites that use Restricted Content Discovery. | Reads the tenant | Offline only, made-up data |
+| MP.COPILOT.4011 | Restricted access control and site lifecycle policies are reviewed. | A person verifies | Ran in a tenant (Stage 1, 2026-12-04) |
+| MP.COPILOT.4012 | Sensitivity labels are published. | Runs Maester's MT.1173, CIS.M365.3.3.1 | Offline only, made-up data |
+| MP.COPILOT.4013 | SharePoint sites carry a sensitivity label. | Reads the tenant, or the Active sites export | Offline only, made-up data |
+| MP.COPILOT.4014 | Data loss prevention policies are enabled. | Runs Maester's CIS.M365.3.2.1 | Offline only, made-up data |
+| MP.COPILOT.4015 | A data loss prevention policy covers Microsoft 365 Copilot. | Runs Maester's MT.1175 | Offline only, made-up data |
+| MP.COPILOT.4016 | Automatic sensitivity labelling is enforced. | Reads the tenant | Offline only, made-up data |
+| MP.COPILOT.4018 | Few SharePoint sites are inactive and still hold content. | Reads the tenant, or the Active sites export | Offline only, made-up data |
+| MP.COPILOT.4019 | A retention policy covers Copilot interactions. | Runs Maester's MT.1176 | Offline only, made-up data |
+| MP.COPILOT.4020 | SharePoint storage on sites with no sensitivity label. | Reads the tenant, or the Active sites export | Offline only, made-up data |
+| MP.COPILOT.4021 | The unified audit log is on. | Runs Maester's MT.1172 | Ran in a tenant (Stage 2, 2026-12-04) |
+| MP.COPILOT.4024 | An Insider Risk Management policy covers risky use of AI. | Runs Maester's MT.1174 | Offline only, made-up data |
+| MP.COPILOT.5001 | The AI Administrator role is assigned to at least one person. | Reads the tenant | Ran in a tenant (Stage 1, 2026-12-04) |
+| MP.COPILOT.5003 | Agents have an active owner. | Runs Maester's MT.1122 | Offline only, made-up data |
+| MP.COPILOT.5010 | Agents require users to sign in. | Runs Maester's MT.1114 | Offline only, made-up data |
+| MP.COPILOT.6001 | Copilot licensed users are active. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.6003 | Copilot use is spread across users. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.6004 | Copilot is used in Word, Excel or PowerPoint. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.6005 | Copilot Chat use. | Reads an exported file | Offline only, made-up data |
+
+## Facts taken from documentation and not yet seen in real data
+
+- Column headings of the Copilot readiness and usage report exports: Microsoft's report pages, plus headings seen in earlier exports. Microsoft words some columns differently in the two; both wordings are accepted.
+- Column headings of SharePoint's data access governance reports: match Microsoft's published column lists (checked 2026-12-07).
+- Column headings of the Active sites export, the Microsoft 365 Apps inventory export and the Copilot Chat usage report: from headings seen in earlier exports only.
+- Property names of the live SharePoint site list (label, last content change, storage, Restricted Content Discovery): not confirmed by PnP PowerShell's documentation, which does not list them. Stage 3 will show.
+- The commands and property names `Request-OversharingReports.ps1` uses: Microsoft's article on managing data access governance reports with PowerShell.
+
+## How to help prove something
+
+Run the assessment (see the README), then compare a check's result with what the admin center shows. For an export-based check, the first line of the exported file (the column headings, which hold no tenant data) is enough to confirm the file is recognised.
