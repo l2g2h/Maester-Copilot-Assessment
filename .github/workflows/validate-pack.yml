@@ -1,0 +1,63 @@
+name: Validate the pack
+
+# Runs Maester's own validator on the pack, then runs every check with nothing connected.
+# No tenant is contacted and no secret is used.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Test-MtPack and an offline run
+    runs-on: windows-latest
+    steps:
+      - name: Check out the pack
+        uses: actions/checkout@v4
+
+      - name: Get Maester from its source
+        shell: pwsh
+        run: git clone --depth 1 https://github.com/maester365/maester.git "$env:RUNNER_TEMP\maester"
+
+      - name: Install Microsoft.Graph.Authentication
+        shell: pwsh
+        run: Install-Module Microsoft.Graph.Authentication -Scope CurrentUser -Force -AllowClobber
+
+      - name: Validate and run offline
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module "$env:RUNNER_TEMP\maester\powershell\Maester.psd1" -Force
+          "Maester $((Get-Module Maester).Version)"
+
+          # 1. Every script parses.
+          $parseErrors = 0
+          foreach ($file in Get-ChildItem -Recurse -Filter *.ps1) {
+              $errors = $null
+              [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$errors)
+              if ($errors) { $parseErrors += $errors.Count; "Parse error in $($file.Name): $($errors[0].Message)" }
+          }
+          if ($parseErrors) { throw "$parseErrors parse error(s)." }
+
+          # 2. Maester's validator accepts the pack.
+          $result = Test-MtPack ./copilot-readiness
+          $result.Errors | ForEach-Object { "ERROR: $($_.Message)" }
+          $result.Warnings | ForEach-Object { "WARNING: $($_.Message)" }
+          if (-not $result.IsValid) { throw 'Test-MtPack says the pack is not valid.' }
+          "Test-MtPack: valid, risk $($result.Risk)"
+
+          # 3. Every check has a guide, and every check returns a row when nothing is connected.
+          $tests = @(Get-ChildItem ./copilot-readiness/tests -Filter 'Test.*.ps1')
+          foreach ($test in $tests) {
+              if (-not (Test-Path ($test.FullName -replace '\.ps1$', '.md'))) { throw "No guide for $($test.Name)." }
+          }
+          $rows = @(Invoke-MtTest -Path ./copilot-readiness -Config @{ GlobalSettings = @{ 'CopilotReadiness.EvidencePath' = (Join-Path $env:RUNNER_TEMP 'no-evidence') } } -WarningAction SilentlyContinue)
+          $rows | Group-Object Result | ForEach-Object { "$($_.Name): $($_.Count)" }
+          if ($rows.Count -ne $tests.Count) { throw "Expected $($tests.Count) rows, got $($rows.Count)." }
+          $bad = @($rows | Where-Object { "$($_.Result)" -in 'Error', 'NotRun' })
+          if ($bad) { $bad | ForEach-Object { "$($_.Id): $($_.Result) $($_.ReasonDetail)" }; throw "$($bad.Count) check(s) ended as Error or NotRun offline." }

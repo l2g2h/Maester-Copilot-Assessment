@@ -68,6 +68,14 @@ Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity an
 | MP.COPILOT.5001 | The AI Administrator role is assigned to at least one person. |
 | MP.COPILOT.5003 | Agents have an active owner. (Runs Maester's MT.1122; Copilot Studio agents; needs a Dataverse connection.) |
 | MP.COPILOT.5010 | Agents require users to sign in. (Runs Maester's MT.1114; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5015 | Agents are not shared with unrestricted access. (Runs Maester's MT.1113; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5016 | Agents have no risky HTTP configurations. (Runs Maester's MT.1115; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5017 | Agents do not send email with AI-controlled inputs. (Runs Maester's MT.1116; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5018 | Published agents are not dormant. (Runs Maester's MT.1117; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5019 | Agents do not use the maker's authentication for connections. (Runs Maester's MT.1118; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5020 | Agents have no hard-coded credentials in topics. (Runs Maester's MT.1119; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5021 | Agents do not use MCP server tools without review. (Runs Maester's MT.1120; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5022 | Agents with generative orchestration have custom instructions. (Runs Maester's MT.1121; Copilot Studio agents; needs a Dataverse connection.) |
 | MP.COPILOT.6001 | Copilot licensed users are active. (Reads the usage report export.) |
 | MP.COPILOT.6003 | Copilot use is spread across users. (Reads the usage report export.) |
 | MP.COPILOT.6004 | Copilot is used in Word, Excel or PowerPoint. (Reads the usage report export.) |

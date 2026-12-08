@@ -26,6 +26,7 @@ The script sits outside the pack folder because a Maester pack may contain only 
 | Microsoft.Graph.Authentication | Always |
 | ExchangeOnlineManagement | `-Service ExchangeOnline` or `SecurityCompliance` |
 | PnP.PowerShell | `-Service SharePointOnline` |
+| Az.Accounts | `-Service Dataverse` |
 
 To be told what is missing without installing anything, add `-SkipInstall`.
 
@@ -67,6 +68,7 @@ By default it also shows Maester's own detailed progress messages, so a slow ste
 | Graph | Licensing and identity |
 | plus ExchangeOnline, SecurityCompliance | Mailbox, labels, DLP, retention, audit, auto-labelling, Insider Risk |
 | plus SharePointOnline | Sharing settings and the per-site checks. Needs an app registration for PnP PowerShell: see [Register an application for PnP PowerShell](https://pnp.github.io/powershell/articles/registerapplication.html) |
+| plus Dataverse | The Copilot Studio agent checks (MP.COPILOT.5003, 5010, 5015 to 5022). Signs in to Azure as well; Maester finds the Dataverse environment by itself, or takes it from `DataverseEnvironmentUrl` in `maester-config.json`. You can also connect by hand with `Connect-Maester -Service Graph, Dataverse` and run with `-SkipConnect`. Not yet run against a tenant. |
 
 Tests whose service is not connected are reported as **Investigate**, with the service to connect.
 

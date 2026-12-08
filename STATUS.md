@@ -2,12 +2,12 @@
 
 This page says, for every check and script in this repository, how far it has been tested. It is kept current with every change. "Offline" means the check was run with made-up Contoso data on a development machine; it does not mean the check has seen a real tenant or a real exported file.
 
-Last updated: 2026-12-08. Pack version 0.6.0, 46 checks.
+Last updated: 2026-12-08. Pack version 0.6.0, 54 checks.
 
 ## Summary
 
 - **Ran in a real tenant:** 12 checks, in a test tenant that has no Microsoft 365 Copilot licence, signed in as Global Administrator, on 2026-12-04. Two more (MP.COPILOT.1001 and 2009) ran there and correctly found no Copilot licence to measure, so their own logic is still unproven. Since then their connection handling has changed (a missing connection now gives Investigate), and that change has only been tested offline.
-- **Never ran in a tenant:** every check that needs Security & Compliance or SharePoint Online, every check that needs a Copilot licence to have something to measure, every check that reads an exported file, and the two agent checks.
+- **Never ran in a tenant:** every check that needs Security & Compliance or SharePoint Online, every check that needs a Copilot licence to have something to measure, every check that reads an exported file, and the ten agent checks.
 - **Scripts:** `Invoke-CopilotReadinessAssessment.ps1` ran end to end on a Windows PC with Graph and Exchange Online; its automatic module install worked there. `Request-OversharingReports.ps1` has never run against a tenant; its decisions were tested with a stand-in for Microsoft's module.
 - **Not checked at all:** PSScriptAnalyzer; installing the pack with `Install-MtPack` (there is no release yet); a run as a low-privilege account.
 
@@ -66,6 +66,14 @@ Last updated: 2026-12-08. Pack version 0.6.0, 46 checks.
 | MP.COPILOT.5001 | The AI Administrator role is assigned to at least one person. | Reads the tenant | Ran in a tenant (Stage 1, 2026-12-04) |
 | MP.COPILOT.5003 | Agents have an active owner. | Runs Maester's MT.1122 | Offline only, made-up data |
 | MP.COPILOT.5010 | Agents require users to sign in. | Runs Maester's MT.1114 | Offline only, made-up data |
+| MP.COPILOT.5015 | Agents are not shared with unrestricted access. | Runs Maester's MT.1113 | Offline only, made-up data |
+| MP.COPILOT.5016 | Agents have no risky HTTP configurations. | Runs Maester's MT.1115 | Offline only, made-up data |
+| MP.COPILOT.5017 | Agents do not send email with AI-controlled inputs. | Runs Maester's MT.1116 | Offline only, made-up data |
+| MP.COPILOT.5018 | Published agents are not dormant. | Runs Maester's MT.1117 | Offline only, made-up data |
+| MP.COPILOT.5019 | Agents do not use the maker | Runs Maester's MT.1118 | Offline only, made-up data |
+| MP.COPILOT.5020 | Agents have no hard-coded credentials in topics. | Runs Maester's MT.1119 | Offline only, made-up data |
+| MP.COPILOT.5021 | Agents do not use MCP server tools without review. | Runs Maester's MT.1120 | Offline only, made-up data |
+| MP.COPILOT.5022 | Agents with generative orchestration have custom instructions. | Runs Maester's MT.1121 | Offline only, made-up data |
 | MP.COPILOT.6001 | Copilot licensed users are active. | Reads an exported file | Offline only, made-up data |
 | MP.COPILOT.6003 | Copilot use is spread across users. | Reads an exported file | Offline only, made-up data |
 | MP.COPILOT.6004 | Copilot is used in Word, Excel or PowerPoint. | Reads an exported file | Offline only, made-up data |

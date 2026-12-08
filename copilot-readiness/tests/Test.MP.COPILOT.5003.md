@@ -2,11 +2,7 @@ An agent whose owner has left or been disabled has nobody responsible for its co
 
 This pack does not check this itself. It runs Maester's own test **MT.1122** and shows that test's result here, so the Copilot readiness results are complete in one place. MT.1122 covers agents built in **Copilot Studio**; it reads them from Dataverse.
 
-MT.1122 needs a Dataverse connection, which this pack's run script does not make. To run it:
-
-1. Put the environment's address in `maester-config.json` in the folder you run from: `{ "GlobalSettings": { "DataverseEnvironmentUrl": "https://<your environment>.crm.dynamics.com" } }`.
-2. Connect yourself: `Connect-Maester -Service Graph, Dataverse`.
-3. Run the assessment with `-SkipConnect`.
+MT.1122 needs a Dataverse connection. Run the assessment with Dataverse among the services (`-Service Graph, Dataverse`), or connect yourself with `Connect-Maester -Service Graph, Dataverse` and run with `-SkipConnect`. Maester finds the environment by itself; to name one, put its address in `maester-config.json` in the folder you run from: `{ "GlobalSettings": { "DataverseEnvironmentUrl": "https://<your environment>.crm.dynamics.com" } }`.
 
 Without that connection the result is **Investigate** (could not run), with Maester's own reason.
 
