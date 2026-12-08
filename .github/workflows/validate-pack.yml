@@ -17,11 +17,23 @@ jobs:
     name: Test-MtPack and an offline run
     runs-on: windows-latest
     steps:
+      # This repository stores its history with SHA-256 object IDs. actions/checkout starts from an empty
+      # SHA-1 repository and cannot fetch into it, so the pack is cloned with git, which picks the right format.
       - name: Check out the pack
-        uses: actions/checkout@v4
-        with:
-          # Named by reference, not by commit ID: fetching the pull request's merge commit by ID fails in this repository.
-          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACK_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $header = 'AUTHORIZATION: basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
+          git -c "http.extraheader=$header" clone --quiet --no-checkout "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY" .
+          if ($LASTEXITCODE) { throw 'git clone failed.' }
+          git -c "http.extraheader=$header" fetch --quiet origin "+$($env:PACK_REF):refs/remotes/origin/under-test"
+          if ($LASTEXITCODE) { throw "git fetch of $env:PACK_REF failed." }
+          git checkout --quiet --detach refs/remotes/origin/under-test
+          if ($LASTEXITCODE) { throw 'git checkout failed.' }
+          git log -1 --format='Checked out %h %s'
 
       - name: Get Maester from its source
         shell: pwsh
