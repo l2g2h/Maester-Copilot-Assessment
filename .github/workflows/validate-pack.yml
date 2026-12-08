@@ -19,6 +19,9 @@ jobs:
     steps:
       - name: Check out the pack
         uses: actions/checkout@v4
+        with:
+          # Named by reference, not by commit ID: fetching the pull request's merge commit by ID fails in this repository.
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
 
       - name: Get Maester from its source
         shell: pwsh
