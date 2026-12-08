@@ -192,6 +192,25 @@ git pull
 cd ..
 ```
 
+## Roles and consent for a read-only run
+
+The assessment only reads. It can run as an account that holds reader roles instead of Global Administrator. This table says which Microsoft Entra role each part needs. "Per Microsoft" means the role's access is documented on the linked Microsoft page; **none of this has been run in a tenant as a low-privilege account yet** ([STATUS.md](STATUS.md)).
+
+| Part of the run | Role for the account that runs it | Basis |
+|---|---|---|
+| Microsoft Graph checks (licensing, identity) | Global Reader | Per Microsoft: [Global Reader](https://learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference#global-reader). The four Graph permissions (`Organization.Read.All`, `RoleManagement.Read.Directory`, `User.Read.All`, `IdentityRiskyUser.Read.All`) must also be consented, see below. |
+| Exchange Online checks | Global Reader | Per Microsoft: Global Reader maps to the View-Only Organization Management role group ([Permissions in Exchange Online](https://learn.microsoft.com/exchange/permissions-exo/permissions-exo)). |
+| Purview checks: labels, DLP, retention, audit | Global Reader | Per Microsoft: the Global Reader role group holds Sensitivity Label Reader and the View-Only DLP, Retention Management and Audit Logs roles ([Roles and role groups](https://learn.microsoft.com/defender-office-365/scc-permissions)). |
+| Purview check: Insider Risk policies | Not known | The Global Reader role group holds no Insider Risk role on that page. Expect Investigate ("could not run") for a reader account until this is tried. |
+| SharePoint checks (sharing settings, site list) | SharePoint Administrator, or Global Reader | Per Microsoft, Global Reader has read access to SharePoint Online PowerShell cmdlets and read APIs. Not tried with PnP PowerShell; SharePoint Administrator is the safe choice. |
+| `Request-OversharingReports.ps1` | SharePoint Administrator; for the two shared-items reports also SharePoint Advanced Management Administrator | Per Microsoft: [PowerShell for data access governance](https://learn.microsoft.com/sharepoint/powershell-for-data-access-governance). It asks SharePoint to create reports, so a reader role is not enough. |
+| Copilot Studio agent checks (`-Service Dataverse`) | Power Platform Administrator | Not verified. The account must be able to read the agents in the Dataverse environment. |
+| Usage and readiness exports for the `Evidence` folder | Reports Reader or Global Reader | Downloaded by hand in the Microsoft 365 admin center. Reports show hidden user names unless that setting is changed. |
+
+**Consent, once per tenant, by someone else.** A reader account cannot approve the sign-in's permission request itself. Per Microsoft ([Grant tenant-wide admin consent](https://learn.microsoft.com/entra/identity/enterprise-apps/grant-admin-consent)), tenant-wide consent for delegated permissions needs Privileged Role Administrator, Cloud Application Administrator or Application Administrator (or Global Administrator). The simplest way: a Global Administrator runs the assessment's sign-in once and ticks "Consent on behalf of your organization". The same applies to the PnP PowerShell app registration used for SharePoint.
+
+**Roles assigned as eligible in Privileged Identity Management** must be activated before the run, and the sign-in must happen after the activation: a session opened earlier does not carry the role.
+
 ## Automatic validation
 
 Every pull request and every change on main runs `.github/workflows/validate-pack.yml` on GitHub (Windows, Maester from its source). It contacts no tenant and uses no secret. It fails when:
