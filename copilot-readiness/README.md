@@ -79,10 +79,10 @@ Pass marks that are not a Microsoft limit are this pack's own conventions and ar
 | --- | --- |
 | **Passed** | The check ran and the tenant meets it. Information rows (tag `Information`) always pass and only report figures. |
 | **Failed** | The check ran and the tenant does not meet it. |
-| **Investigate** | An open item for a person: a value in the middle band of a graded check; something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); or a check that **could not run** because a service was not connected or one of Maester's own tests ended in an error. The text says which, and what to do. |
-| **Skipped** | The check had nothing to judge: no Copilot licence in the tenant, a licence the check depends on is missing, an empty report. |
+| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or one of Maester's own tests ended in an error; or a **licence gap**: no Microsoft 365 Copilot licence yet ("nothing to assess yet"), or a licence for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
+| **Skipped** | The check ran and had nothing to judge for a reason that is not a gap: an empty report, too few users to measure a spread, a setting this version of a connection does not report. |
 
-A check that could not run is never shown as Skipped, so a run with a service missing cannot look cleaner than it is.
+A check that could not run, or that had no licence to work on, is never shown as Skipped, so a run cannot look cleaner than it is.
 
 ## Tests that read exported files
 
@@ -106,6 +106,8 @@ Some data has no interface a test can read during a run; it only exists as a fil
 | Copilot Chat usage report | Microsoft 365 admin center > Reports > Usage > Copilot Chat > Export | 6005 |
 
 The four SharePoint reports need SharePoint Advanced Management or a Microsoft 365 Copilot licence in the tenant. `Request-OversharingReports.ps1` at the top of the repository, or the run script's `-RequestOversharingReports`, asks SharePoint for them and downloads the finished ones into the evidence folder.
+
+The live SharePoint site list is read in PnP PowerShell's detailed mode, because PnP documents that some values are otherwise not filled in. The setting `CopilotReadiness.FastSiteList` (run script: `-FastSiteList`) turns that off for a quicker read on a large tenant; the four site tests (4010, 4013, 4018, 4020) may then show missing or wrong values.
 
 Three site tests (4013, 4018, 4020) read the live SharePoint site list first and fall back to the Active sites export when SharePoint Online is not connected. With neither, they give **Investigate** and name both ways to supply the data. The two site permissions reports have the same columns and are told apart by the site addresses in them; the two shared-items reports are told apart by the group named in them. A file of either kind with no rows cannot be told apart and is not used. The shared-items reports download as a ZIP file; unpack it and put the .csv in the evidence folder (the request script does this itself).
 

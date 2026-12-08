@@ -68,7 +68,7 @@ By default it also shows Maester's own detailed progress messages, so a slow ste
 | plus ExchangeOnline, SecurityCompliance | Mailbox, labels, DLP, retention, audit, auto-labelling, Insider Risk |
 | plus SharePointOnline | Sharing settings and the per-site checks. Needs an app registration for PnP PowerShell: see [Register an application for PnP PowerShell](https://pnp.github.io/powershell/articles/registerapplication.html) |
 
-Tests whose service is not connected are reported as **Investigate**, with the service to connect. (One test, MP.COPILOT.2009, still shows Skipped in that case; it also depends on a licence, and how a missing licence should read is not settled.)
+Tests whose service is not connected are reported as **Investigate**, with the service to connect.
 
 ### What the result words mean
 
@@ -76,10 +76,10 @@ Tests whose service is not connected are reported as **Investigate**, with the s
 | --- | --- |
 | **Passed** | The check ran and the tenant meets it. Information rows (tag `Information`) always pass and only report figures. |
 | **Failed** | The check ran and the tenant does not meet it. |
-| **Investigate** | An open item for a person: a value in the middle band of a graded check; something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); or a check that **could not run** because a service was not connected or one of Maester's own tests ended in an error. The text says which, and what to do. |
-| **Skipped** | The check had nothing to judge: no Copilot licence in the tenant, a licence the check depends on is missing, an empty report. |
+| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or one of Maester's own tests ended in an error; or a **licence gap**: no Microsoft 365 Copilot licence yet ("nothing to assess yet"), or a licence for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
+| **Skipped** | The check ran and had nothing to judge for a reason that is not a gap: an empty report, too few users to measure a spread, a setting this version of a connection does not report. |
 
-A check that could not run is never shown as Skipped, so a run with a service missing cannot look cleaner than it is.
+A check that could not run, or that had no licence to work on, is never shown as Skipped, so a run cannot look cleaner than it is.
 
 ### Tests that read exported reports
 
@@ -149,6 +149,7 @@ The end of the run and the top of `summary.md` name any service that did not con
 | `-Service` | Services to sign in to. Default: Graph. |
 | `-OutputPath` | Where the run folders go. Default: `Output` in the current folder. |
 | `-EvidencePath` | Folder with the files exported from the admin centers. Default: `Evidence` in the current folder. |
+| `-FastSiteList` | Read the SharePoint site list without its detailed attributes. Quicker on a large tenant; label, activity and storage values may then be missing or wrong. Default: detailed. |
 | `-RequestOversharingReports` | Ask SharePoint for the oversharing reports and download the finished ones before the tests run. Needs `-SharePointAdminUrl`. Off by default. |
 | `-MaesterPath` | Path to Maester.psd1 or to a clone of Maester. |
 | `-TenantId` | Tenant to sign in to. |

@@ -25,8 +25,8 @@
 
     $skus = @(Get-CopilotReadinessSku)
     if ($skus.Count -eq 0) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'The tenant has no subscription that includes Microsoft 365 Copilot, so there is no licence pool to measure.'
-        return $null
+        Write-CopilotReadinessLicenceMissing -Kind Copilot -Detail 'The tenant has no subscription that includes Microsoft 365 Copilot, so there is no licence pool to measure.'
+        return $false
     }
 
     $purchased = 0
@@ -40,8 +40,8 @@
     }
 
     if ($purchased -le 0) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'The Copilot subscriptions report no enabled licences, so there is nothing to measure.'
-        return $null
+        Write-CopilotReadinessLicenceMissing -Kind Copilot -Detail 'The Copilot subscriptions in the tenant report no enabled licences, so there is no licence pool to measure.'
+        return $false
     }
 
     $percent = [math]::Round(100.0 * $assigned / $purchased, 1)

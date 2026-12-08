@@ -37,6 +37,11 @@
       "Type": "string",
       "Default": "",
       "Description": "Folder that holds the files exported from the Microsoft admin centers. Empty means the folder Evidence in the current folder."
+    },
+    "CopilotReadiness.FastSiteList": {
+      "Type": "bool",
+      "Default": false,
+      "Description": "Read the SharePoint site list without the detailed attributes. Quicker on a large tenant; label, activity and storage values may then be missing or wrong."
     }
   },
   "Categories": [

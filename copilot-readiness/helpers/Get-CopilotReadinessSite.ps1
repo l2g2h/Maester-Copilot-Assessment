@@ -18,7 +18,10 @@
     $fresh = $script:CopilotReadinessSiteCache -and ((Get-Date) - $script:CopilotReadinessSiteCacheTime).TotalMinutes -lt 30
     if (-not $fresh) {
         $systemTemplates = @('RedirectSite#0', 'SPSMSITEHOST#0', 'SRCHCEN#0', 'APPCATALOG#0', 'POINTPUBLISHINGHUB#0', 'EDISC#0')
-        $all = @(Get-PnPTenantSite -ErrorAction Stop)
+        # PnP documents that not every attribute is filled in unless -Detailed is given, so that is the default here.
+        # The setting CopilotReadiness.FastSiteList turns it off for a quicker, less complete read.
+        $fast = [bool](Get-MtSetting -Name 'CopilotReadiness.FastSiteList' -Default $false)
+        $all = @(Get-PnPTenantSite -Detailed:(-not $fast) -ErrorAction Stop)
         $script:CopilotReadinessSiteCache = @($all | Where-Object { "$($_.Template)" -notin $systemTemplates })
         $script:CopilotReadinessSiteCacheTime = Get-Date
     }

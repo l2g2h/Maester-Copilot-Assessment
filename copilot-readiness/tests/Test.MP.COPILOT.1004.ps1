@@ -26,8 +26,8 @@
     $directory = @(Get-CopilotReadinessLicensedUser).Count
     $report = @($evidence.Rows | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Pattern '^hascopilotlicen[sc]e(been)?assigned$' -As Flag) -eq $true }).Count
     if ($directory -eq 0 -and $report -eq 0) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'Neither the directory nor the readiness report shows a user with a Copilot licence.'
-        return $null
+        Write-CopilotReadinessLicenceMissing -Kind Copilot -Detail 'Neither the directory nor the readiness report shows a user with a Copilot licence, so there are no counts to compare.'
+        return $false
     }
 
     $text = "For information. The directory shows $directory users with a Copilot licence and the readiness report shows $report (a difference of $([math]::Abs($directory - $report))). "

@@ -22,6 +22,13 @@ repository; the installed Maester module. Version 3.0 or later is needed.
 .PARAMETER OutputPath
 Folder that receives the run folders. Default: Output in the current folder.
 
+.PARAMETER FastSiteList
+Read the SharePoint site list without its detailed attributes. By default the list is read in detailed
+mode, which is slower but fills in every value the site tests use (label, last content change, storage,
+Restricted Content Discovery). Use this switch on a large tenant when the detailed read takes too
+long, and treat those four tests' results with care: PnP PowerShell documents that some values then
+show defaults that may not be correct.
+
 .PARAMETER RequestOversharingReports
 Before the tests run, asks SharePoint for the data access governance reports the oversharing tests
 read (MP.COPILOT.4001 to 4007) and downloads the finished ones into the evidence folder, by running
@@ -95,6 +102,7 @@ param(
     [string] $OutputPath = (Join-Path (Get-Location) 'Output'),
     [string] $EvidencePath = (Join-Path (Get-Location) 'Evidence'),
     [switch] $RequestOversharingReports,
+    [switch] $FastSiteList,
     [string] $MaesterPath,
     [string[]] $Service = @('Graph'),
     [string] $SharePointClientId,
@@ -265,7 +273,7 @@ else {
 $runConfig = @()
 $localConfig = Join-Path (Get-Location) 'maester-config.json'
 if (Test-Path -LiteralPath $localConfig -PathType Leaf) { $runConfig += $localConfig }
-$runConfig += @{ GlobalSettings = @{ 'CopilotReadiness.EvidencePath' = $evidenceFolder } }
+$runConfig += @{ GlobalSettings = @{ 'CopilotReadiness.EvidencePath' = $evidenceFolder; 'CopilotReadiness.FastSiteList' = [bool]$FastSiteList } }
 
 $rows = @(Invoke-MtTest -Path $packPath -Config $runConfig -Verbose:$detail)
 if ($ExcludeManual) { $rows = @($rows | Where-Object { @($_.Tag) -notcontains 'Manual' }) }
