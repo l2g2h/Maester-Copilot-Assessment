@@ -2,15 +2,23 @@
 
 A [Maester Pack](https://maester.dev/docs/packs) that checks whether a Microsoft 365 tenant is ready for Microsoft 365 Copilot.
 
-Status: in development, and not yet run against a real tenant. 27 tests so far. The planned checks cover licensing and prerequisites, identity and access, device, app and network readiness, data security and governance, Copilot administration and agents, and adoption.
+Status: preview. 54 checks. Twelve have run in a real tenant; the rest have run only with made-up data. [STATUS.md](../STATUS.md) says, check by check, what has been proven.
 
 ## Install
 
+The first preview release is `v0.1.0-preview.1`. Name it when installing:
+
 ```powershell
-Install-MtPack l2g2h/Maester-Copilot-Assessment/copilot-readiness
+$env:MAESTER_DISABLE_TELEMETRY = '1'   # Install-MtPack reports installs to Maester unless this is set
+Install-MtPack l2g2h/Maester-Copilot-Assessment/copilot-readiness -Version v0.1.0-preview.1 -IncludeRecent
 ```
 
-Installing needs a release of this repository; until there is one, download the repository and run it from its folder.
+- `-IncludeRecent` is needed for the first 72 hours after a release: Maester holds back newer content unless you pass it.
+- Without `-Version`, a try made minutes after the release installed the `main` branch, not the release. Naming the version avoids that.
+- Maester shows what the pack reaches and its risk rating (Low: text files only) and asks you to approve.
+- Checked on 2026-12-09 on Linux with Maester 3.0 from source: the install succeeds, and an installed check runs with `Invoke-MtTest -Id MP.COPILOT.1005`. Not yet tried on Windows or against a tenant.
+
+Then run only this pack with `Invoke-Maester -Pack COPILOT -SkipBuiltIn -DisableTelemetry` (Maester's own report), or download the repository and use its run script, which adds the service sign-ins, the evidence folder and the flat result files: see the [repository README](../README.md).
 
 ## Run it from its folder
 
