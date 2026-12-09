@@ -26,26 +26,32 @@
         [int] $InvestigateMaximum = 10
     )
 
-    $evidence = Get-CopilotReadinessEvidence -Kind 'SharedWithEveryone'
-    if (-not $evidence.Found) { Write-CopilotReadinessEvidenceMissing -Evidence $evidence; return $false }
-    $rows = @($evidence.Rows)
-    # An empty report is a good result here: nothing is shared with the group.
-    $value = $rows.Count
-    $finding = "The report lists $value grants to the 'Everyone' group."
-    $band = Get-CopilotReadinessBand -Value $value -PassMark $PassMaximum -InvestigateMark $InvestigateMaximum
-    $text = switch ($band) {
-        'Passed' { "Well done. $finding" }
-        'Investigate' { "To look into. $finding" }
-        default { $finding }
+    try {
+        $evidence = Get-CopilotReadinessEvidence -Kind 'SharedWithEveryone'
+        if (-not $evidence.Found) { Write-CopilotReadinessEvidenceMissing -Evidence $evidence; return $false }
+        $rows = @($evidence.Rows)
+        # An empty report is a good result here: nothing is shared with the group.
+        $value = $rows.Count
+        $finding = "The report lists $value grants to the 'Everyone' group."
+        $band = Get-CopilotReadinessBand -Value $value -PassMark $PassMaximum -InvestigateMark $InvestigateMaximum
+        $text = switch ($band) {
+            'Passed' { "Well done. $finding" }
+            'Investigate' { "To look into. $finding" }
+            default { $finding }
+        }
+        $passText = if ($PassMaximum -eq 0) { 'none' } else { "$PassMaximum or less" }
+        $text += " Marks: passed at $passText, failed above $InvestigateMaximum."
+        $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
+        if ($evidence.Note) { $text += " $($evidence.Note)" }
+        if ($band -eq 'Investigate') {
+            Add-MtTestResultDetail -Investigate -Result $text
+            return $false
+        }
+        Add-MtTestResultDetail -Result $text
+        return ($band -eq 'Passed')
     }
-    $passText = if ($PassMaximum -eq 0) { 'none' } else { "$PassMaximum or less" }
-    $text += " Marks: passed at $passText, failed above $InvestigateMaximum."
-    $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
-    if ($evidence.Note) { $text += " $($evidence.Note)" }
-    if ($band -eq 'Investigate') {
-        Add-MtTestResultDetail -Investigate -Result $text
+    catch {
+        Write-CopilotReadinessCouldNotRun -ErrorRecord $_
         return $false
     }
-    Add-MtTestResultDetail -Result $text
-    return ($band -eq 'Passed')
 }

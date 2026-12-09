@@ -26,35 +26,41 @@
         [int] $InvestigateMaximum = 50
     )
 
-    $evidence = Get-CopilotReadinessEvidence -Kind 'SharedWithEveryoneExceptExternal'
-    if (-not $evidence.Found) { Write-CopilotReadinessEvidenceMissing -Evidence $evidence; return $false }
-    $rows = @($evidence.Rows)
-    # An empty report is a good result here: nothing is shared with the group.
-    $found = @($rows | Where-Object { [string](Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Role definition') -match 'Edit|Contribut|Full Control|Design|Owner|Write' })
-    $full = @($found | Where-Object { [string](Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Role definition') -match 'Full Control' }).Count
-    $value = $found.Count
-    $finding = "$value of $($rows.Count) grants to 'Everyone except external users' in the report give edit rights or higher ($full give Full Control)."
-    $band = Get-CopilotReadinessBand -Value $value -PassMark $PassMaximum -InvestigateMark $InvestigateMaximum
-    $text = switch ($band) {
-        'Passed' { "Well done. $finding" }
-        'Investigate' { "To look into. $finding" }
-        default { $finding }
-    }
-    $passText = if ($PassMaximum -eq 0) { 'none' } else { "$PassMaximum or less" }
-    $text += " Marks: passed at $passText, failed above $InvestigateMaximum."
-    if ($rows.Count) {
-        # Every permission level in the report with its number of grants, so the reader can judge levels this test does not count.
-        $text += "`n`n| Permission level in the report | Grants | Counted as edit or higher |`n| --- | --- | --- |`n"
-        foreach ($level in ($rows | Group-Object { ([string](Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Role definition')).Trim() } | Sort-Object Count -Descending)) {
-            $text += "| $(if ($level.Name) { $level.Name } else { '(empty)' }) | $($level.Count) | $(if ($level.Name -match 'Edit|Contribut|Full Control|Design|Owner|Write') { 'Yes' } else { 'No' }) |`n"
+    try {
+        $evidence = Get-CopilotReadinessEvidence -Kind 'SharedWithEveryoneExceptExternal'
+        if (-not $evidence.Found) { Write-CopilotReadinessEvidenceMissing -Evidence $evidence; return $false }
+        $rows = @($evidence.Rows)
+        # An empty report is a good result here: nothing is shared with the group.
+        $found = @($rows | Where-Object { [string](Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Role definition') -match 'Edit|Contribut|Full Control|Design|Owner|Write' })
+        $full = @($found | Where-Object { [string](Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Role definition') -match 'Full Control' }).Count
+        $value = $found.Count
+        $finding = "$value of $($rows.Count) grants to 'Everyone except external users' in the report give edit rights or higher ($full give Full Control)."
+        $band = Get-CopilotReadinessBand -Value $value -PassMark $PassMaximum -InvestigateMark $InvestigateMaximum
+        $text = switch ($band) {
+            'Passed' { "Well done. $finding" }
+            'Investigate' { "To look into. $finding" }
+            default { $finding }
         }
+        $passText = if ($PassMaximum -eq 0) { 'none' } else { "$PassMaximum or less" }
+        $text += " Marks: passed at $passText, failed above $InvestigateMaximum."
+        if ($rows.Count) {
+            # Every permission level in the report with its number of grants, so the reader can judge levels this test does not count.
+            $text += "`n`n| Permission level in the report | Grants | Counted as edit or higher |`n| --- | --- | --- |`n"
+            foreach ($level in ($rows | Group-Object { ([string](Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Role definition')).Trim() } | Sort-Object Count -Descending)) {
+                $text += "| $(if ($level.Name) { $level.Name } else { '(empty)' }) | $($level.Count) | $(if ($level.Name -match 'Edit|Contribut|Full Control|Design|Owner|Write') { 'Yes' } else { 'No' }) |`n"
+            }
+        }
+        $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
+        if ($evidence.Note) { $text += " $($evidence.Note)" }
+        if ($band -eq 'Investigate') {
+            Add-MtTestResultDetail -Investigate -Result $text
+            return $false
+        }
+        Add-MtTestResultDetail -Result $text
+        return ($band -eq 'Passed')
     }
-    $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
-    if ($evidence.Note) { $text += " $($evidence.Note)" }
-    if ($band -eq 'Investigate') {
-        Add-MtTestResultDetail -Investigate -Result $text
+    catch {
+        Write-CopilotReadinessCouldNotRun -ErrorRecord $_
         return $false
     }
-    Add-MtTestResultDetail -Result $text
-    return ($band -eq 'Passed')
 }

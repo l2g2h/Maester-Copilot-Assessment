@@ -1,6 +1,6 @@
 Microsoft Purview Insider Risk Management has a policy template for risky AI use. With a policy from it enabled, risky prompts and responses in Microsoft 365 Copilot and other AI apps raise alerts that someone can review.
 
-This pack does not check this itself. It runs Maester's own test **MT.1174** and shows that test's result here, so the Copilot readiness results are complete in one place. MT.1174 needs a connection to Security & Compliance PowerShell; when it cannot run, this test is skipped with the same reason.
+This pack does not check this itself. It runs Maester's own test **MT.1174** and shows that test's result here, so the Copilot readiness results are complete in one place. MT.1174 needs a connection to Security & Compliance PowerShell; when it cannot run, the result is **Investigate**, with the reason.
 
 #### Remediation action
 

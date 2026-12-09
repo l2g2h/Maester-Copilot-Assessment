@@ -26,6 +26,7 @@ The script sits outside the pack folder because a Maester pack may contain only 
 | Microsoft.Graph.Authentication | Always |
 | ExchangeOnlineManagement | `-Service ExchangeOnline` or `SecurityCompliance` |
 | PnP.PowerShell | `-Service SharePointOnline` |
+| Az.Accounts | `-Service Dataverse` |
 
 To be told what is missing without installing anything, add `-SkipInstall`.
 
@@ -67,8 +68,29 @@ By default it also shows Maester's own detailed progress messages, so a slow ste
 | Graph | Licensing and identity |
 | plus ExchangeOnline, SecurityCompliance | Mailbox, labels, DLP, retention, audit, auto-labelling, Insider Risk |
 | plus SharePointOnline | Sharing settings and the per-site checks. Needs an app registration for PnP PowerShell: see [Register an application for PnP PowerShell](https://pnp.github.io/powershell/articles/registerapplication.html) |
+| plus Dataverse | The Copilot Studio agent checks (MP.COPILOT.5003, 5010, 5015 to 5022). Signs in to Azure as well; Maester finds the Dataverse environment by itself, or takes it from `DataverseEnvironmentUrl` in `maester-config.json`. You can also connect by hand with `Connect-Maester -Service Graph, Dataverse` and run with `-SkipConnect`. Not yet run against a tenant. |
 
 Tests whose service is not connected are reported as **Investigate**, with the service to connect.
+
+How far each check and script has been tested is listed in [STATUS.md](STATUS.md).
+
+### What the results files hold
+
+`results.json` and `results.csv` hold one row per check with the same fields; `summary.md` is a short page for people.
+
+| Field | Holds |
+| --- | --- |
+| `Id`, `Title` | The check's ID (MP.COPILOT.n) and its title. |
+| `Area` | One of six headings: Licensing and prerequisites; Identity and access; Device, app, and network readiness; Data security and governance; Copilot administration and agents; Adoption and operating model. |
+| `Severity` | Critical, High, Medium, Low or Info. |
+| `Result` | Passed, Failed, Investigate or Skipped (see the next table). |
+| `ReasonCode`, `ReasonDetail` | Maester's short reason for a result that is not a plain pass or fail. |
+| `Detail` | What the check found, as markdown. |
+| `Tag` | `Evidence` (reads an exported file), `Manual` (a person verifies), `Information` (figures only). |
+| `Recommendation` | What to do about it: the "Remediation action" section of the check's guide, as markdown. |
+| `Links` | The "Related links" section of the check's guide, as markdown. |
+
+Other tools read these files (the Word export in the Secure Score repository, for example), so fields are added, not renamed. The run folder is named `yyyyMMdd-HHmmss`.
 
 ### What the result words mean
 
@@ -76,7 +98,7 @@ Tests whose service is not connected are reported as **Investigate**, with the s
 | --- | --- |
 | **Passed** | The check ran and the tenant meets it. Information rows (tag `Information`) always pass and only report figures. |
 | **Failed** | The check ran and the tenant does not meet it. |
-| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or one of Maester's own tests ended in an error; or a **licence gap**: no Microsoft 365 Copilot licence yet ("nothing to assess yet"), or a licence for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
+| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or the check ended in an error (the text then starts "To verify: this test could not run"); or a **licence gap**: no Microsoft 365 Copilot licence yet ("nothing to assess yet"), or a licence for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
 | **Skipped** | The check ran and had nothing to judge for a reason that is not a gap: an empty report, too few users to measure a spread, a setting this version of a connection does not report. |
 
 A check that could not run, or that had no licence to work on, is never shown as Skipped, so a run cannot look cleaner than it is.
@@ -169,6 +191,39 @@ cd .\Maester-Copilot-Assessment
 git pull
 cd ..
 ```
+
+## Roles and consent for a read-only run
+
+The assessment only reads. It can run as an account that holds reader roles instead of Global Administrator. This table says which Microsoft Entra role each part needs. "Per Microsoft" means the role's access is documented on the linked Microsoft page; **none of this has been run in a tenant as a low-privilege account yet** ([STATUS.md](STATUS.md)).
+
+| Part of the run | Role for the account that runs it | Basis |
+|---|---|---|
+| Microsoft Graph checks (licensing, identity) | Global Reader | Per Microsoft: [Global Reader](https://learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference#global-reader). The four Graph permissions (`Organization.Read.All`, `RoleManagement.Read.Directory`, `User.Read.All`, `IdentityRiskyUser.Read.All`) must also be consented, see below. |
+| Exchange Online checks | Global Reader | Per Microsoft: Global Reader maps to the View-Only Organization Management role group ([Permissions in Exchange Online](https://learn.microsoft.com/exchange/permissions-exo/permissions-exo)). |
+| Purview checks: labels, DLP, retention, audit | Global Reader | Per Microsoft: the Global Reader role group holds Sensitivity Label Reader and the View-Only DLP, Retention Management and Audit Logs roles ([Roles and role groups](https://learn.microsoft.com/defender-office-365/scc-permissions)). |
+| Purview check: Insider Risk policies | Not known | The Global Reader role group holds no Insider Risk role on that page. Expect Investigate ("could not run") for a reader account until this is tried. |
+| SharePoint checks (sharing settings, site list) | SharePoint Administrator, or Global Reader | Per Microsoft, Global Reader has read access to SharePoint Online PowerShell cmdlets and read APIs. Not tried with PnP PowerShell; SharePoint Administrator is the safe choice. |
+| `Request-OversharingReports.ps1` | SharePoint Administrator; for the two shared-items reports also SharePoint Advanced Management Administrator | Per Microsoft: [PowerShell for data access governance](https://learn.microsoft.com/sharepoint/powershell-for-data-access-governance). It asks SharePoint to create reports, so a reader role is not enough. |
+| Copilot Studio agent checks (`-Service Dataverse`) | Power Platform Administrator | Not verified. The account must be able to read the agents in the Dataverse environment. |
+| Usage and readiness exports for the `Evidence` folder | Reports Reader or Global Reader | Downloaded by hand in the Microsoft 365 admin center. Reports show hidden user names unless that setting is changed. |
+
+**Consent, once per tenant, by someone else.** A reader account cannot approve the sign-in's permission request itself. Per Microsoft ([Grant tenant-wide admin consent](https://learn.microsoft.com/entra/identity/enterprise-apps/grant-admin-consent)), tenant-wide consent for delegated permissions needs Privileged Role Administrator, Cloud Application Administrator or Application Administrator (or Global Administrator). The simplest way: a Global Administrator runs the assessment's sign-in once and ticks "Consent on behalf of your organization". The same applies to the PnP PowerShell app registration used for SharePoint.
+
+**Roles assigned as eligible in Privileged Identity Management** must be activated before the run, and the sign-in must happen after the activation: a session opened earlier does not carry the role.
+
+## Automatic validation
+
+Every pull request and every change on main runs `.github/workflows/validate-pack.yml` on GitHub (Windows, Maester from its source). It contacts no tenant and uses no secret. It fails when:
+
+- a script does not parse;
+- Maester's validator `Test-MtPack` does not accept the pack;
+- a check has no guide (`Test.<ID>.md`);
+- a check ends as Error or returns no row when nothing is connected (the expected result is Investigate for every check);
+- a report with headings and no rows is not reported as Skipped.
+
+It does not prove that a check reads a real tenant correctly; [STATUS.md](STATUS.md) says what has been proven.
+
+This repository stores its history with SHA-256 object IDs, which `actions/checkout` cannot fetch, so the workflow clones with `git` itself. Keep that step when editing the workflow.
 
 ## Keep results out of GitHub
 

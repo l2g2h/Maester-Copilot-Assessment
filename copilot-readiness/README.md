@@ -66,6 +66,16 @@ Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity an
 | MP.COPILOT.4021 | The unified audit log is on. (Runs Maester's MT.1172.) |
 | MP.COPILOT.4024 | An Insider Risk Management policy covers risky use of AI. (Runs Maester's MT.1174.) |
 | MP.COPILOT.5001 | The AI Administrator role is assigned to at least one person. |
+| MP.COPILOT.5003 | Agents have an active owner. (Runs Maester's MT.1122; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5010 | Agents require users to sign in. (Runs Maester's MT.1114; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5015 | Agents are not shared with unrestricted access. (Runs Maester's MT.1113; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5016 | Agents have no risky HTTP configurations. (Runs Maester's MT.1115; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5017 | Agents do not send email with AI-controlled inputs. (Runs Maester's MT.1116; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5018 | Published agents are not dormant. (Runs Maester's MT.1117; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5019 | Agents do not use the maker's authentication for connections. (Runs Maester's MT.1118; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5020 | Agents have no hard-coded credentials in topics. (Runs Maester's MT.1119; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5021 | Agents do not use MCP server tools without review. (Runs Maester's MT.1120; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5022 | Agents with generative orchestration have custom instructions. (Runs Maester's MT.1121; Copilot Studio agents; needs a Dataverse connection.) |
 | MP.COPILOT.6001 | Copilot licensed users are active. (Reads the usage report export.) |
 | MP.COPILOT.6003 | Copilot use is spread across users. (Reads the usage report export.) |
 | MP.COPILOT.6004 | Copilot is used in Word, Excel or PowerPoint. (Reads the usage report export.) |
@@ -79,7 +89,7 @@ Pass marks that are not a Microsoft limit are this pack's own conventions and ar
 | --- | --- |
 | **Passed** | The check ran and the tenant meets it. Information rows (tag `Information`) always pass and only report figures. |
 | **Failed** | The check ran and the tenant does not meet it. |
-| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or one of Maester's own tests ended in an error; or a **licence gap**: no Microsoft 365 Copilot licence yet ("nothing to assess yet"), or a licence for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
+| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or the check ended in an error (the text then starts "To verify: this test could not run"); or a **licence gap**: no Microsoft 365 Copilot licence yet ("nothing to assess yet"), or a licence for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
 | **Skipped** | The check ran and had nothing to judge for a reason that is not a gap: an empty report, too few users to measure a spread, a setting this version of a connection does not report. |
 
 A check that could not run, or that had no licence to work on, is never shown as Skipped, so a run cannot look cleaner than it is.

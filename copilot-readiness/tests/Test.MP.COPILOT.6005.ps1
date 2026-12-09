@@ -22,18 +22,24 @@
         [int] $RegularDays = 10
     )
 
-    $evidence = Get-CopilotReadinessEvidence -Kind 'CopilotChat'
-    if (-not $evidence.Found) { Write-CopilotReadinessEvidenceMissing -Evidence $evidence; return $false }
-    $rows = @($evidence.Rows)
+    try {
+        $evidence = Get-CopilotReadinessEvidence -Kind 'CopilotChat'
+        if (-not $evidence.Found) { Write-CopilotReadinessEvidenceMissing -Evidence $evidence; return $false }
+        $rows = @($evidence.Rows)
 
-    $active = @($rows | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Prompts submitted' -As Number) -gt 0 })
-    $prompts = [double](($active | ForEach-Object { Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Prompts submitted' -As Number } | Measure-Object -Sum).Sum)
-    $regular = @($active | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Active usage days' -As Number) -ge $RegularDays }).Count
+        $active = @($rows | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Prompts submitted' -As Number) -gt 0 })
+        $prompts = [double](($active | ForEach-Object { Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Prompts submitted' -As Number } | Measure-Object -Sum).Sum)
+        $regular = @($active | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Active usage days' -As Number) -ge $RegularDays }).Count
 
-    $text = "For information. $($active.Count) of the $($rows.Count) users in the Copilot Chat report submitted prompts in the report period, $prompts prompts in all. $regular of them were active on $RegularDays or more days."
-    $text += " People who already use Copilot Chat regularly are natural candidates for a Microsoft 365 Copilot licence."
-    $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
-    if ($evidence.Note) { $text += " $($evidence.Note)" }
-    Add-MtTestResultDetail -Result $text
-    return $true
+        $text = "For information. $($active.Count) of the $($rows.Count) users in the Copilot Chat report submitted prompts in the report period, $prompts prompts in all. $regular of them were active on $RegularDays or more days."
+        $text += " People who already use Copilot Chat regularly are natural candidates for a Microsoft 365 Copilot licence."
+        $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
+        if ($evidence.Note) { $text += " $($evidence.Note)" }
+        Add-MtTestResultDetail -Result $text
+        return $true
+    }
+    catch {
+        Write-CopilotReadinessCouldNotRun -ErrorRecord $_
+        return $false
+    }
 }

@@ -1,0 +1,87 @@
+name: Validate the pack
+
+# Runs Maester's own validator on the pack, then runs every check with nothing connected.
+# No tenant is contacted and no secret is used.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Test-MtPack and an offline run
+    runs-on: windows-latest
+    steps:
+      # This repository stores its history with SHA-256 object IDs. actions/checkout starts from an empty
+      # SHA-1 repository and cannot fetch into it, so the pack is cloned with git, which picks the right format.
+      - name: Check out the pack
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACK_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $header = 'AUTHORIZATION: basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
+          git -c "http.extraheader=$header" clone --quiet --no-checkout "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY" .
+          if ($LASTEXITCODE) { throw 'git clone failed.' }
+          git -c "http.extraheader=$header" fetch --quiet origin "+$($env:PACK_REF):refs/remotes/origin/under-test"
+          if ($LASTEXITCODE) { throw "git fetch of $env:PACK_REF failed." }
+          git checkout --quiet --detach refs/remotes/origin/under-test
+          if ($LASTEXITCODE) { throw 'git checkout failed.' }
+          git log -1 --format='Checked out %h %s'
+
+      - name: Get Maester from its source
+        shell: pwsh
+        run: git clone --depth 1 https://github.com/maester365/maester.git "$env:RUNNER_TEMP\maester"
+
+      - name: Install Microsoft.Graph.Authentication
+        shell: pwsh
+        run: Install-Module Microsoft.Graph.Authentication -Scope CurrentUser -Force -AllowClobber
+
+      - name: Validate and run offline
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module "$env:RUNNER_TEMP\maester\powershell\Maester.psd1" -Force
+          "Maester $((Get-Module Maester).Version)"
+
+          # 1. Every script parses.
+          $parseErrors = 0
+          foreach ($file in Get-ChildItem -Recurse -Filter *.ps1) {
+              $errors = $null
+              [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$errors)
+              if ($errors) { $parseErrors += $errors.Count; "Parse error in $($file.Name): $($errors[0].Message)" }
+          }
+          if ($parseErrors) { throw "$parseErrors parse error(s)." }
+
+          # 2. Maester's validator accepts the pack.
+          $result = Test-MtPack ./copilot-readiness
+          $result.Errors | ForEach-Object { "ERROR: $($_.Message)" }
+          $result.Warnings | ForEach-Object { "WARNING: $($_.Message)" }
+          if (-not $result.IsValid) { throw 'Test-MtPack says the pack is not valid.' }
+          "Test-MtPack: valid, risk $($result.Risk)"
+
+          # 3. Every check has a guide, and every check returns a row when nothing is connected.
+          $tests = @(Get-ChildItem ./copilot-readiness/tests -Filter 'Test.*.ps1')
+          foreach ($test in $tests) {
+              if (-not (Test-Path ($test.FullName -replace '\.ps1$', '.md'))) { throw "No guide for $($test.Name)." }
+          }
+          $rows = @(Invoke-MtTest -Path ./copilot-readiness -Config @{ GlobalSettings = @{ 'CopilotReadiness.EvidencePath' = (Join-Path $env:RUNNER_TEMP 'no-evidence') } } -WarningAction SilentlyContinue)
+          $rows | Group-Object Result | ForEach-Object { "$($_.Name): $($_.Count)" }
+          if ($rows.Count -ne $tests.Count) { throw "Expected $($tests.Count) rows, got $($rows.Count)." }
+          $bad = @($rows | Where-Object { "$($_.Result)" -in 'Error', 'NotRun' })
+          if ($bad) { $bad | ForEach-Object { "$($_.Id): $($_.Result) $($_.ReasonDetail)" }; throw "$($bad.Count) check(s) ended as Error or NotRun offline." }
+
+          # 4. A report with headings and no rows is "nothing to judge": Skipped, not Investigate.
+          #    (Maester skips by throwing; the error guard in each check must pass a skip on.)
+          $evidence = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'empty-evidence') -Force
+          'Report Refresh Date,User Principal Name,Display Name,Last Activity Date,Last activity date of Word Copilot (UTC),Last activity date of Excel Copilot (UTC),Last activity date of Teams Copilot (UTC),Prompts submitted for All Apps,Report Period' |
+              Set-Content -Path (Join-Path $evidence 'usage.csv') -Encoding utf8
+          $row = Invoke-MtTest -Path ./copilot-readiness -Id 'MP.COPILOT.6001' -Config @{ GlobalSettings = @{ 'CopilotReadiness.EvidencePath' = $evidence.FullName } } -WarningAction SilentlyContinue
+          "MP.COPILOT.6001 with an empty usage report: $($row.Result)"
+          if ("$($row.Result)" -ne 'Skipped') { throw "MP.COPILOT.6001 should be Skipped for an empty report, got $($row.Result)." }

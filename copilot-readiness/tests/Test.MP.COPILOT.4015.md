@@ -1,6 +1,6 @@
 A data loss prevention policy for the Microsoft 365 Copilot location can stop Copilot from summarising items that carry chosen sensitivity labels. It is a separate policy location; a policy for Exchange or SharePoint does not cover it.
 
-This pack does not check this itself. It runs Maester's own test **MT.1175** and shows that test's result here, so the Copilot readiness results are complete in one place. When it cannot run, for example because a licence or connection is missing, this test is skipped with the same reason.
+This pack does not check this itself. It runs Maester's own test **MT.1175** and shows that test's result here, so the Copilot readiness results are complete in one place. When it cannot run because a connection or a licence is missing, the result is **Investigate**, with the reason.
 
 #### Remediation action
 

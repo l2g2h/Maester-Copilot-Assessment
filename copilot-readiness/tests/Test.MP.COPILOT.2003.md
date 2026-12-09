@@ -1,6 +1,6 @@
 Global Administrators can change every Copilot, sharing and data protection setting. Microsoft recommends keeping their number small. Maester's test passes with two to eight.
 
-This pack does not check this itself. It runs Maester's own test **CISA.MS.AAD.7.1** and shows that test's result here, so the Copilot readiness results are complete in one place. When it cannot run, for example because a licence or connection is missing, this test is skipped with the same reason.
+This pack does not check this itself. It runs Maester's own test **CISA.MS.AAD.7.1** and shows that test's result here, so the Copilot readiness results are complete in one place. When it cannot run because a connection or a licence is missing, the result is **Investigate**, with the reason.
 
 #### Remediation action
 

@@ -50,8 +50,10 @@ Path to Maester.psd1, or to a clone of Maester (its powershell\Maester.psd1 is u
 .PARAMETER Service
 Services to sign in to. Graph is enough for the licensing and identity tests. Add ExchangeOnline and
 SecurityCompliance for the mailbox, label, DLP, retention, audit and Insider Risk tests, and
-SharePointOnline (with -SharePointClientId) for the SharePoint tests. Tests whose service is not
-connected are reported as Skipped.
+SharePointOnline (with -SharePointClientId) for the SharePoint tests. Add Dataverse for the Copilot Studio
+agent tests (MP.COPILOT.5003, 5010, 5015 to 5022); it signs in to Azure as well and needs the
+Az.Accounts module, which is installed when missing. Tests whose service is not
+connected are reported as Investigate, with the service to connect.
 
 .PARAMETER SharePointClientId
 Client ID of the app registration used for the SharePoint (PnP PowerShell) sign-in.
@@ -132,6 +134,8 @@ Write-Step 'Step 1 of 5: checking required PowerShell modules'
 $needed = [ordered]@{ 'Microsoft.Graph.Authentication' = '2.27.0' }
 if (@($Service | Where-Object { $_ -in 'ExchangeOnline', 'SecurityCompliance', 'All' }).Count -gt 0) { $needed['ExchangeOnlineManagement'] = '3.0.0' }
 if (@($Service | Where-Object { $_ -in 'SharePointOnline', 'All' }).Count -gt 0) { $needed['PnP.PowerShell'] = '2.0.0' }
+# Maester reaches Dataverse (the Copilot Studio agent checks) through an Azure sign-in, which needs Az.Accounts.
+if (@($Service | Where-Object { $_ -in 'Dataverse', 'Azure', 'All' }).Count -gt 0) { $needed['Az.Accounts'] = '2.0.0' }
 $missing = [System.Collections.Generic.List[string]]::new()
 foreach ($name in $needed.Keys) {
     $have = Get-Module -Name $name -ListAvailable | Sort-Object Version -Descending | Select-Object -First 1
@@ -231,11 +235,16 @@ if ($wantsCompliance -and (Get-Command -Name Clear-MtExoCache -ErrorAction Silen
 $connected = [ordered]@{}
 foreach ($name in $Service) {
     if ($name -eq 'All') { continue }
+    if ($name -eq 'Dataverse') {
+        # Maester has no connection test for Dataverse; its own sign-in table above says whether it connected.
+        Write-Host '         Dataverse: see the sign-in table above. If it did not connect, the agent checks (MP.COPILOT.5003, 5010, 5015 to 5022) show Investigate.'
+        continue
+    }
     $ok = $false
     try { $ok = [bool](Test-MtConnection -Service $name -ErrorAction Stop) } catch { $ok = $false }
     $connected[$name] = $ok
     if ($ok) { Write-Host "         ${name}: connected" }
-    else { Write-Host "         ${name}: NOT connected. Its tests will be skipped. Look at the sign-in table above for the reason." -ForegroundColor Yellow }
+    else { Write-Host "         ${name}: NOT connected. Its tests will show Investigate. Look at the sign-in table above for the reason." -ForegroundColor Yellow }
 }
 $notConnected = @($connected.Keys | Where-Object { -not $connected[$_] })
 
@@ -279,7 +288,18 @@ $rows = @(Invoke-MtTest -Path $packPath -Config $runConfig -Verbose:$detail)
 if ($ExcludeManual) { $rows = @($rows | Where-Object { @($_.Tag) -notcontains 'Manual' }) }
 if ($rows.Count -eq 0) { throw 'The pack returned no results. Run Test-MtPack on the pack folder to see why.' }
 
+# Each row also carries the remediation text and the links of the test's guide (Test.<ID>.md beside the test),
+# so a report built from results.json can show what to do without opening the pack.
+function Get-GuideSection {
+    param([string] $Guide, [string] $Heading)
+    $match = [regex]::Match($Guide, "(?ms)^#### $([regex]::Escape($Heading))\s*\r?\n(.*?)(?=^#### |^<!---|\z)")
+    if ($match.Success) { $match.Groups[1].Value.Trim() } else { '' }
+}
+$guideFolder = Join-Path $packPath 'tests'
+
 $flat = foreach ($row in ($rows | Sort-Object Id)) {
+    $guidePath = Join-Path $guideFolder "Test.$($row.Id).md"
+    $guide = if (Test-Path -LiteralPath $guidePath -PathType Leaf) { Get-Content -LiteralPath $guidePath -Raw } else { '' }
     [pscustomobject][ordered]@{
         Id           = $row.Id
         Title        = $row.Title
@@ -290,6 +310,8 @@ $flat = foreach ($row in ($rows | Sort-Object Id)) {
         ReasonDetail = "$($row.ReasonDetail)".Trim()
         Detail       = "$($row.ResultDetail.TestResult)".Trim()
         Tag          = (@($row.Tag) -join '; ')
+        Recommendation = Get-GuideSection -Guide $guide -Heading 'Remediation action'
+        Links          = Get-GuideSection -Guide $guide -Heading 'Related links'
     }
 }
 
@@ -310,7 +332,7 @@ $lines.Add('')
 $lines.Add("Evidence folder: $($evidenceFiles.Count) .csv file(s) found.")
 if ($notConnected.Count -gt 0) {
     $lines.Add('')
-    $lines.Add("**Not connected: $($notConnected -join ', ').** The tests that need these services were skipped; this run is incomplete for them.")
+    $lines.Add("**Not connected: $($notConnected -join ', ').** The tests that need these services could not run and show Investigate; this run is incomplete for them.")
 }
 $lines.Add('')
 $lines.Add((($counts | ForEach-Object { "$($_.Name): $($_.Count)" }) -join ' | '))
