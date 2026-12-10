@@ -1,4 +1,4 @@
-﻿function Test-CopilotReadinessGuestAndConsentSettings {
+﻿function Test-CopilotReadinessGuestAndConsentSetting {
     <#
     .SYNOPSIS
     Guest access, guest invitations and user consent to apps are restricted. Runs Maester's tests CISA.MS.AAD.8.1, CISA.MS.AAD.8.2, CISA.MS.AAD.5.2.

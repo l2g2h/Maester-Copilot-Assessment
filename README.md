@@ -246,7 +246,9 @@ Every pull request and every change on main runs `.github/workflows/validate-pac
 - a check ends as Error or returns no row when nothing is connected (the expected result is Investigate for every check);
 - a report with headings and no rows is not reported as Skipped;
 - the offline run `tests/OfflineRun.ps1` misses one of its expectations: it plays three made-up Contoso tenants (Copilot licensed, no Copilot licence, every read refused) through stand-ins for the Microsoft Graph commands and checks the results of the six checks that read Graph themselves;
-- the run script with `-MaesterReport` and nothing connected does not write one result row per check and one HTML report.
+- the run script with `-MaesterReport` and nothing connected does not write one result row per check and one HTML report;
+- a result file carries a full folder path under a user profile;
+- the PowerShell style check (PSScriptAnalyzer, errors and warnings, settings in `PSScriptAnalyzerSettings.psd1`) reports a finding.
 
 It does not prove that a check reads a real tenant correctly; [STATUS.md](STATUS.md) says what has been proven.
 

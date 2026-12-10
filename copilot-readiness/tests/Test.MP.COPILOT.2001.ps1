@@ -1,4 +1,4 @@
-﻿function Test-CopilotReadinessMfaForAllUsers {
+﻿function Test-CopilotReadinessMfaForEveryUser {
     <#
     .SYNOPSIS
     Multifactor authentication is required for all users. Runs Maester's test MT.1007.

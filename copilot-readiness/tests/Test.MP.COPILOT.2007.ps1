@@ -1,4 +1,4 @@
-﻿function Test-CopilotReadinessNoPermanentAdmins {
+﻿function Test-CopilotReadinessNoPermanentAdmin {
     <#
     .SYNOPSIS
     Highly privileged roles are not held permanently. Runs Maester's test CISA.MS.AAD.7.4.
