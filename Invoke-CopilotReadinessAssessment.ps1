@@ -395,6 +395,21 @@ function Get-GuideSection {
 }
 $guideFolder = Join-Path $packPath 'tests'
 
+# Last line of defence: no result text leaves this script with a path under a user profile in it. The pack shortens
+# its own paths; this also covers text that comes from Maester's own tests and from error messages.
+function Hide-LocalPath {
+    param([string] $Text)
+    if ([string]::IsNullOrEmpty($Text)) { return $Text }
+    $shorten = {
+        param($match)
+        $value = $match.Value.TrimEnd('\', '/', '.', ',', ';', ':', ')')
+        $separator = if ($value -match '\\') { '\' } else { '/' }
+        '...' + $separator + ($value -split '[\\/]')[-1] + $match.Value.Substring($value.Length)
+    }
+    $result = [regex]::Replace($Text, '(?i)\b[a-z]:\\Users\\[^\\\s`''"<>|*?]+(?:\\[^\\\s`''"<>|*?]+)*\\?', $shorten)
+    [regex]::Replace($result, '(?<![\w.])/(?:home|Users)/[^/\s`''"<>|*?]+(?:/[^/\s`''"<>|*?]+)*/?', $shorten)
+}
+
 $flat = foreach ($row in ($rows | Sort-Object Id)) {
     $guidePath = Join-Path $guideFolder "Test.$($row.Id).md"
     $guide = if (Test-Path -LiteralPath $guidePath -PathType Leaf) { Get-Content -LiteralPath $guidePath -Raw } else { '' }
@@ -405,8 +420,8 @@ $flat = foreach ($row in ($rows | Sort-Object Id)) {
         Severity     = $row.Severity
         Result       = "$($row.Result)"
         ReasonCode   = $row.ReasonCode
-        ReasonDetail = "$($row.ReasonDetail)".Trim()
-        Detail       = "$($row.ResultDetail.TestResult)".Trim()
+        ReasonDetail = Hide-LocalPath "$($row.ReasonDetail)".Trim()
+        Detail       = Hide-LocalPath "$($row.ResultDetail.TestResult)".Trim()
         Tag          = (@($row.Tag) -join '; ')
         Recommendation = Get-GuideSection -Guide $guide -Heading 'Remediation action'
         Links          = Get-GuideSection -Guide $guide -Heading 'Related links'

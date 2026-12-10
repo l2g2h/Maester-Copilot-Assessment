@@ -16,7 +16,7 @@
     The kind of export, a Name from Get-CopilotReadinessEvidenceKind.
 
     .OUTPUTS
-    One object: Found, Kind, Title, Folder, File (name only), Rows, Note, Portal, Link.
+    One object: Found, Kind, Title, Folder (shortened for display, never the full path), File (name only), Rows, Note, Portal, Link.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -35,7 +35,8 @@
         Found  = $false
         Kind   = $rule.Name
         Title  = $rule.Title
-        Folder = $folder
+        # Shortened for display: result text must not show the user name or folder layout of the PC that ran it.
+        Folder = Hide-CopilotReadinessLocalPath -Path $folder
         File   = $null
         Rows   = @()
         Note   = $null
@@ -44,7 +45,7 @@
     }
 
     if (-not (Test-Path -LiteralPath $folder -PathType Container)) {
-        $result.Note = "The evidence folder does not exist: $folder"
+        $result.Note = "The evidence folder does not exist: $($result.Folder)"
         return $result
     }
 
@@ -73,7 +74,7 @@
             -not ($patterns | Where-Object { $pattern = $_; -not ($keys | Where-Object { $_ -match $pattern }) })
         })
     if ($matching.Count -eq 0) {
-        $result.Note = if ($files.Count) { "None of the $($files.Count) .csv file(s) in $folder is this report." } else { "There are no .csv files in $folder." }
+        $result.Note = if ($files.Count) { "None of the $($files.Count) .csv file(s) in $($result.Folder) is this report." } else { "There are no .csv files in $($result.Folder)." }
         return $result
     }
 
@@ -103,7 +104,7 @@
         $usable.Add($entry.File)
     }
     if ($usable.Count -eq 0) {
-        $result.Note = "No .csv file in $folder is this report. $($matching.Count) file(s) have its columns but are a different variant of it, or could not be read."
+        $result.Note = "No .csv file in $($result.Folder) is this report. $($matching.Count) file(s) have its columns but are a different variant of it, or could not be read."
         if ($empty) { $result.Note += " $empty of them have no rows, so they cannot be told apart from the report's other variant." }
         return $result
     }

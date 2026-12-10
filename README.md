@@ -256,6 +256,8 @@ This repository stores its history with SHA-256 object IDs, which `actions/check
 
 The `Output` folder holds data from the tenant: user names, site addresses, policy names. The `Evidence` folder holds the exported reports, which name users. Never commit either. This repository's `.gitignore` leaves out `Output/` and `Evidence/`, but run the script from a working folder outside the clone anyway.
 
+**Folder paths in results are shortened.** Result text never shows a full path under a user profile, so a document made from a run does not show the Windows user name or folder layout of the PC it was run on. The evidence folder is written relative to the folder you ran from (`.\Evidence`), any other folder as its last part (`...\Evidence`), and paths quoted in error messages are cut the same way. The console still shows full paths, because that output stays on your PC.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).

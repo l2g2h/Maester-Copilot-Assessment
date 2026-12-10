@@ -32,7 +32,8 @@
     $errorId = "$($ErrorRecord.FullyQualifiedErrorId)"
     if ($errorId -match '^(PesterTestSkipped|PesterTestInconclusive|PesterTestPending|MaesterTestSkipped)') { throw $ErrorRecord }
 
-    $message = "$($ErrorRecord.Exception.Message)".Trim()
+    # An error message can quote a file path; shorten it so the result does not show the PC's user name.
+    $message = Hide-CopilotReadinessLocalPath -Text "$($ErrorRecord.Exception.Message)".Trim()
     $text = "To verify: this test could not run. It ended in an error while reading its data.`n`n"
     $text += "- Error: $message`n"
     if ($ErrorRecord.InvocationInfo -and $ErrorRecord.InvocationInfo.MyCommand) { $text += "- Command: $($ErrorRecord.InvocationInfo.MyCommand.Name)`n" }
