@@ -112,3 +112,14 @@ jobs:
           $html = @(Get-ChildItem (Join-Path $run.FullName 'maester') -Filter '*.html')
           "Maester report files: $((Get-ChildItem (Join-Path $run.FullName 'maester')).Name -join ', ')"
           if ($html.Count -ne 1) { throw "Expected one HTML report from Maester, found $($html.Count)." }
+
+      - name: PowerShell style check (PSScriptAnalyzer)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          "PSScriptAnalyzer $((Get-Module PSScriptAnalyzer -ListAvailable | Select-Object -First 1).Version)"
+          $findings = @(Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1)
+          $findings | Sort-Object ScriptName, Line | ForEach-Object { "$($_.Severity) $($_.RuleName) $($_.ScriptName):$($_.Line) $($_.Message)" }
+          "Findings: $($findings.Count)"
+          if ($findings.Count -gt 0) { throw "PSScriptAnalyzer reported $($findings.Count) finding(s)." }
