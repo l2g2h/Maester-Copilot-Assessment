@@ -223,10 +223,12 @@ The assessment only reads. It can run as an account that holds reader roles inst
 
 | Part of the run | Role for the account that runs it | Basis |
 |---|---|---|
-| Microsoft Graph checks (licensing, identity) | Global Reader | Per Microsoft: [Global Reader](https://learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference#global-reader). The four Graph permissions (`Organization.Read.All`, `RoleManagement.Read.Directory`, `User.Read.All`, `IdentityRiskyUser.Read.All`) must also be consented, see below. |
+| Microsoft Graph checks (licensing, identity) | Global Reader | Per Microsoft: [Global Reader](https://learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference#global-reader). The five Graph permissions (`Organization.Read.All`, `RoleManagement.Read.Directory`, `User.Read.All`, `IdentityRiskyUser.Read.All`, `DeviceManagementManagedDevices.Read.All`) must also be consented, see below. |
+| Windows versions check (MP.COPILOT.3006, reads Intune devices) | Global Reader | Per Microsoft, Global Reader works with the device management admin center. Not tried. A tenant without Intune gives Investigate. |
 | Exchange Online checks | Global Reader | Per Microsoft: Global Reader maps to the View-Only Organization Management role group ([Permissions in Exchange Online](https://learn.microsoft.com/exchange/permissions-exo/permissions-exo)). |
 | Purview checks: labels, DLP, retention, audit | Global Reader | Per Microsoft: the Global Reader role group holds Sensitivity Label Reader and the View-Only DLP, Retention Management and Audit Logs roles ([Roles and role groups](https://learn.microsoft.com/defender-office-365/scc-permissions)). |
 | Purview check: Insider Risk policies (MP.COPILOT.4024) | An Insider Risk Management role group in Microsoft Purview | Seen in a real run on 2026-12-09: as an account with Global Reader the policies could not be read, and the check shows Investigate (could not run). |
+| Purview check: audit log retention policies (MP.COPILOT.4025) | Not known | The check shows Investigate (could not run) when the account does not have the command. In a real run of another tool, an account with reader roles did not have it. |
 | SharePoint checks (sharing settings, site list) | SharePoint Administrator, or Global Reader | Per Microsoft, Global Reader has read access to SharePoint Online PowerShell cmdlets and read APIs. Not tried with PnP PowerShell; SharePoint Administrator is the safe choice. |
 | `Request-OversharingReports.ps1` | SharePoint Administrator; for the two shared-items reports also SharePoint Advanced Management Administrator | Per Microsoft: [PowerShell for data access governance](https://learn.microsoft.com/sharepoint/powershell-for-data-access-governance). It asks SharePoint to create reports, so a reader role is not enough. |
 | Copilot Studio agent checks (`-Service Dataverse`) | Power Platform Administrator | Not verified. The account must be able to read the agents in the Dataverse environment. |
@@ -245,7 +247,7 @@ Every pull request and every change on main runs `.github/workflows/validate-pac
 - a check has no guide (`Test.<ID>.md`);
 - a check ends as Error or returns no row when nothing is connected (the expected result is Investigate for every check);
 - a report with headings and no rows is not reported as Skipped;
-- the offline run `tests/OfflineRun.ps1` misses one of its expectations: it plays three made-up Contoso tenants (Copilot licensed, no Copilot licence, every read refused) through stand-ins for the Microsoft Graph commands and checks the results of the six checks that read Graph themselves;
+- the offline run `tests/OfflineRun.ps1` misses one of its expectations: it plays three made-up Contoso tenants (Copilot licensed, no Copilot licence, every read refused) through stand-ins for the Microsoft Graph commands and checks the results of the seven checks that read Graph themselves;
 - the run script with `-MaesterReport` and nothing connected does not write one result row per check and one HTML report;
 - a result file carries a full folder path under a user profile;
 - the PowerShell style check (PSScriptAnalyzer, errors and warnings, settings in `PSScriptAnalyzerSettings.psd1`) reports a finding.

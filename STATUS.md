@@ -2,12 +2,12 @@
 
 This page says, for every check and script in this repository, how far it has been tested. It is kept current with every change. "Offline" means the check was run with made-up Contoso data on a development machine; it does not mean the check has seen a real tenant or a real exported file.
 
-Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.7.0, 59 checks.
+Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.8.0, 61 checks.
 
 ## Summary
 
 - **`-MaesterReport`** (Maester's own HTML report from the same run): checked with made-up data and on GitHub's Windows runner with nothing connected; not run against a tenant.
-- **Offline run with made-up Graph answers** (`tests/OfflineRun.ps1`, on every pull request): three made-up tenants; asserts MP.COPILOT.1001, 1005, 1007, 2004, 2009 and 5001.
+- **Offline run with made-up Graph answers** (`tests/OfflineRun.ps1`, on every pull request): three made-up tenants; asserts MP.COPILOT.1001, 1005, 1007, 2004, 2009, 3006 and 5001.
 
 - **Stage 2 run, 2026-12-09:** Graph, Exchange Online and Security & Compliance, signed in one after the other as an account without Global Administrator. All three connected (Security & Compliance through the browser retry). The five Purview checks MP.COPILOT.4012, 4014, 4015, 4016 and 4019 gave real results for the first time. SharePoint, Dataverse and every check that reads an exported file have still not run in a tenant.
 
@@ -53,6 +53,7 @@ Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.7.0, 59 checks.
 | MP.COPILOT.3003 | Devices are on an eligible Microsoft 365 Apps update channel (inventory). | Reads an exported file | Offline only, made-up data |
 | MP.COPILOT.3004 | Browsers allow the third-party cookies Copilot needs. | A person verifies | Offline only (the text is the same in every tenant) |
 | MP.COPILOT.3005 | The network allows Copilot traffic, including WebSockets. | A person verifies | Offline only (the text is the same in every tenant) |
+| MP.COPILOT.3006 | Windows devices run a version the Copilot app supports. | Reads Microsoft Graph (Intune) | Offline only, made-up data |
 | MP.COPILOT.4001 | SharePoint sites with uniquely permissioned items. | Reads an exported file | Offline only, made-up data |
 | MP.COPILOT.4002 | Private SharePoint sites reachable by very many users. | Reads an exported file | Offline only, made-up data |
 | MP.COPILOT.4003 | "Everyone except external users" granted edit rights or higher. | Reads an exported file | Offline only, made-up data |
@@ -74,6 +75,7 @@ Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.7.0, 59 checks.
 | MP.COPILOT.4020 | SharePoint storage on sites with no sensitivity label. | Reads the tenant, or the Active sites export | Offline only, made-up data |
 | MP.COPILOT.4021 | The unified audit log is on. | Runs Maester's MT.1172 | Ran in a tenant (Stage 2, 2026-12-04) |
 | MP.COPILOT.4024 | An Insider Risk Management policy covers risky use of AI. | Runs Maester's MT.1174 | Ran in a tenant (Stage 2, 2026-12-09, as an account without Global Administrator: could not read the policies as a reader account; reported as could not run from the next version) |
+| MP.COPILOT.4025 | Audit log retention is set deliberately. | Reads Security & Compliance PowerShell | Offline only, made-up data |
 | MP.COPILOT.5001 | The AI Administrator role is assigned to at least one person. | Reads the tenant | Ran in a tenant (Stage 1, 2026-12-04) |
 | MP.COPILOT.5002 | Copilot settings in the Microsoft 365 admin center are reviewed. | A person verifies | Offline only (the text is the same in every tenant) |
 | MP.COPILOT.5003 | Agents have an active owner. | Runs Maester's MT.1122 | Offline only, made-up data |
