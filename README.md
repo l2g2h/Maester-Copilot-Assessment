@@ -158,6 +158,15 @@ Before you use the script:
 - the Active sites export (SharePoint admin center > Sites > Active sites > Export) for the three site tests when SharePoint Online is not connected;
 - Microsoft's recent-activity reports, which cover the last 28 days of sharing links and "Everyone except external users" grants ([Microsoft's article](https://learn.microsoft.com/sharepoint/powershell-for-data-access-governance)). The pack's tests do not read those.
 
+### How the script signs in
+
+- **A new PowerShell 7 window for every run.** The sign-in libraries of the Graph, PnP, Azure, Exchange and Teams modules clash when they are loaded in the wrong order, and a window that has already loaded one of them stays that way.
+- **A fixed order:** Microsoft Graph first and alone, SharePoint Online second, then the other services. Each one opens its own sign-in. This order is what worked in real runs of the same sign-in code in another project on 2026-12-08; in this script it has not yet been run against a tenant.
+- **One account.** Sign in with the same account each time; the script warns when Graph, Azure and Exchange Online ended up with different accounts.
+- **"Method not found ..." during sign-in** means a module was loaded in the wrong order: close the window, open a new one, run again.
+- **"Need admin approval"** for an account that is not an administrator: see [Roles and consent](#roles-and-consent-for-a-read-only-run). With your own app registration for Microsoft Graph, pass `-GraphClientId` and `-TenantId`.
+- **SharePoint Online** is left out, with a warning, when `-SharePointClientId` is not given. The admin address is worked out from the tenant; pass `-SharePointAdminUrl` when that fails.
+
 ### If Security & Compliance does not connect
 
 On some PCs the Windows sign-in window for Security & Compliance never opens and the sign-in table shows `Security & Compliance  Failed  Unknown Status: Unexpected`. The script then tries once more through the browser by itself. If you connect by hand (`Connect-IPPSSession -DisableWAM`), run the script afterwards with `-SkipConnect`; it clears Maester's remembered session list first, so the new connection is seen.
@@ -175,6 +184,7 @@ The end of the run and the top of `summary.md` name any service that did not con
 | `-RequestOversharingReports` | Ask SharePoint for the oversharing reports and download the finished ones before the tests run. Needs `-SharePointAdminUrl`. Off by default. |
 | `-MaesterPath` | Path to Maester.psd1 or to a clone of Maester. |
 | `-TenantId` | Tenant to sign in to. |
+| `-GraphClientId` | Your own app registration for the Microsoft Graph sign-in. Optional; give `-TenantId` with it. |
 | `-SharePointClientId`, `-SharePointAdminUrl` | For the SharePoint sign-in. |
 | `-UseDeviceCode` | Sign in with a printed code and web address. Use it when no sign-in window appears and the sign-in times out. |
 | `-SkipConnect` | Use the connections the session already has. |

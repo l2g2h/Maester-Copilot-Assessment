@@ -64,6 +64,11 @@ SharePoint admin URL, when it cannot be found automatically.
 .PARAMETER TenantId
 Tenant to sign in to. Optional.
 
+.PARAMETER GraphClientId
+Application (client) ID of your own app registration for the Microsoft Graph sign-in. Optional. Use it
+when the account that runs the assessment is not an administrator and the tenant does not allow
+Microsoft's shared sign-in app ("Need admin approval"). Give -TenantId with it.
+
 .PARAMETER UseDeviceCode
 Sign in to Microsoft Graph with a device code: the script prints a short code and a web address,
 and you sign in in any browser. Use it when no sign-in window appears and the sign-in times out.
@@ -110,6 +115,7 @@ param(
     [string] $SharePointClientId,
     [string] $SharePointAdminUrl,
     [string] $TenantId,
+    [string] $GraphClientId,
     [switch] $UseDeviceCode,
     [switch] $SkipConnect,
     [switch] $ExcludeManual,
@@ -190,15 +196,74 @@ Write-Host "         Maester $($maester.Version) from $($maester.ModuleBase)"
 
 # ---- Sign in ----
 if (-not $SkipConnect) {
-    $connect = @{ Service = $Service; IncludePreview = $true }
-    if ($TenantId) { $connect.TenantId = $TenantId }
-    if ($SharePointClientId) { $connect.SharePointClientId = $SharePointClientId }
-    if ($SharePointAdminUrl) { $connect.SharePointAdminUrl = $SharePointAdminUrl }
-    if ($UseDeviceCode) { $connect.UseDeviceCode = $true }
+    # Each service signs in on its own and in a fixed order. In real runs (2026-12-08) one call for all services
+    # failed: Az.Accounts and PnP.PowerShell carry their own copies of the sign-in library Microsoft Graph uses,
+    # and whichever module loads first wins.
+    $allServices = @('Graph', 'Azure', 'ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline', 'Dataverse')
+    $services = @(if ($Service -contains 'All') { $allServices } else { $Service | Select-Object -Unique })
     $how = if ($UseDeviceCode) { 'a code and a web address are printed below; open the address in a browser and enter the code' } else { 'a sign-in window opens; look on the taskbar if you do not see it. If none appears and the sign-in times out, run again with -UseDeviceCode' }
-    Write-Step "Step 3 of 5: signing in to $($Service -join ', ') ($how)"
-    Connect-Maester @connect -Verbose:$detail
-    if ($Service -contains 'Graph' -and -not (Get-MgContext)) { throw 'The sign-in to Microsoft Graph did not complete, so every test would be skipped. Run again; add -UseDeviceCode if no sign-in window appeared.' }
+    Write-Step "Step 3 of 5: signing in to $($services -join ', ') ($how)"
+    Write-Host '         Each service opens its own sign-in. Use the same account every time.'
+    Write-Host '         An account that is not an administrator may see "Need admin approval": close that page; see "Roles and consent" in the README.'
+
+    # 1. Microsoft Graph first, alone. Loaded after Az.Accounts or PnP.PowerShell, its sign-in fails with
+    #    "Method not found ... InteractiveBrowserCredential.AuthenticateAsync".
+    if ($services -contains 'Graph') {
+        $graphConnect = @{ Service = 'Graph'; IncludePreview = $true }
+        if ($TenantId) { $graphConnect.TenantId = $TenantId }
+        if ($GraphClientId) { $graphConnect.GraphClientId = $GraphClientId }
+        if ($UseDeviceCode) { $graphConnect.UseDeviceCode = $true }
+        try { Connect-Maester @graphConnect -Verbose:$detail -ErrorAction Continue } catch { Write-Warning "Microsoft Graph: $($_.Exception.Message)" }
+        if (-not (Get-MgContext)) {
+            throw 'The sign-in to Microsoft Graph did not complete, so the run cannot go on. If the message above says "Method not found", another module was loaded in this PowerShell window before Microsoft Graph: close the window, open a new PowerShell 7 window and run the script again. If no sign-in window appeared, add -UseDeviceCode.'
+        }
+    }
+
+    # 2. SharePoint Online second, before the remaining services. Loaded after the Azure, Exchange Online or Teams
+    #    modules, Connect-PnPOnline fails with "Method not found ... PnP.Framework.AuthenticationManager".
+    if ($services -contains 'SharePointOnline') {
+        if (-not $SharePointClientId) {
+            Write-Warning 'SharePoint Online is left out: it needs -SharePointClientId (the PnP PowerShell app registration). Its tests will show Investigate.'
+        }
+        else {
+            $sharePoint = @{ Service = 'SharePointOnline'; SharePointClientId = $SharePointClientId }
+            if ($TenantId) { $sharePoint.TenantId = $TenantId }
+            $adminUrl = $SharePointAdminUrl
+            if (-not $adminUrl -and (Get-MgContext)) {
+                # Without Graph in the same call Maester cannot work out the admin address, so it is worked out here.
+                try {
+                    $initial = @((Invoke-MgGraphRequest -Uri 'v1.0/domains?$select=id,isInitial' -OutputType PSObject).value | Where-Object { $_.isInitial }) | Select-Object -First 1
+                    if ($initial) { $adminUrl = "https://$((([string]$initial.id) -split '\.')[0])-admin.sharepoint.com" }
+                }
+                catch { Write-Verbose "The SharePoint admin address could not be worked out: $($_.Exception.Message)" }
+            }
+            if ($adminUrl) {
+                $sharePoint.SharePointAdminUrl = $adminUrl
+                try { Connect-Maester @sharePoint -Verbose:$detail -ErrorAction Continue } catch { Write-Warning "SharePoint Online: $($_.Exception.Message) Its tests will show Investigate." }
+            }
+            else { Write-Warning 'The SharePoint admin address could not be worked out; pass -SharePointAdminUrl. SharePoint Online is left out.' }
+        }
+    }
+
+    # 3. The rest in one call. One service that cannot connect must not stop the run.
+    $others = @($services | Where-Object { $_ -notin 'Graph', 'SharePointOnline' })
+    if ($others.Count -gt 0) {
+        $connect = @{ Service = $others }
+        if ($TenantId) { $connect.TenantId = $TenantId }
+        try { Connect-Maester @connect -Verbose:$detail -ErrorAction Continue } catch { Write-Warning "Signing in did not finish for every service: $($_.Exception.Message) The run carries on with what is connected." }
+    }
+
+    # One assessment, one account: results read as different people are not one picture of the tenant.
+    $accounts = [ordered]@{}
+    $context = Get-MgContext
+    if ($context -and $context.Account) { $accounts['Microsoft Graph'] = [string]$context.Account }
+    $azAccount = try { [string](Get-AzContext -ErrorAction Stop).Account.Id } catch { '' }
+    if ($azAccount) { $accounts['Azure'] = $azAccount }
+    $exoAccount = try { [string](@(Get-ConnectionInformation -ErrorAction Stop | Where-Object { $_.State -eq 'Connected' })[0].UserPrincipalName) } catch { '' }
+    if ($exoAccount) { $accounts['Exchange Online'] = $exoAccount }
+    if (@($accounts.Values | ForEach-Object { $_.ToLowerInvariant() } | Select-Object -Unique).Count -gt 1) {
+        Write-Warning "The services are signed in with different accounts ($(($accounts.GetEnumerator() | ForEach-Object { "$($_.Key): $($_.Value)" }) -join '; ')). The results then mix what each account may read. To use one account, close this window, open a new one and sign in with the same account each time."
+    }
 }
 else { Write-Step 'Step 3 of 5: sign-in skipped (-SkipConnect); using the connections this session already has' }
 
