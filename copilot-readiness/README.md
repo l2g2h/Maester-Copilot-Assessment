@@ -2,7 +2,7 @@
 
 A [Maester Pack](https://maester.dev/docs/packs) that checks whether a Microsoft 365 tenant is ready for Microsoft 365 Copilot.
 
-Status: preview. 54 checks. Twelve have run in a real tenant; the rest have run only with made-up data. [STATUS.md](../STATUS.md) says, check by check, what has been proven.
+Status: preview. 59 checks. Twelve have run in a real tenant; the rest have run only with made-up data. [STATUS.md](../STATUS.md) says, check by check, what has been proven.
 
 ## Install
 
@@ -52,6 +52,8 @@ Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity an
 | MP.COPILOT.3001 | Copilot licensed users are on an eligible Microsoft 365 Apps update channel. (Reads the readiness report export.) |
 | MP.COPILOT.3002 | Suggested Copilot candidates are on an eligible Microsoft 365 Apps update channel. (Reads the readiness report export.) |
 | MP.COPILOT.3003 | Devices are on an eligible Microsoft 365 Apps update channel (inventory). (Reads the Microsoft 365 Apps inventory export.) |
+| MP.COPILOT.3004 | Browsers allow the third-party cookies Copilot needs. (Manual.) |
+| MP.COPILOT.3005 | The network allows Copilot traffic, including WebSockets. (Manual.) |
 | MP.COPILOT.4001 | SharePoint sites with uniquely permissioned items. (Reads the site permissions report for SharePoint.) |
 | MP.COPILOT.4002 | Private SharePoint sites reachable by very many users. (Reads the site permissions report for SharePoint.) |
 | MP.COPILOT.4003 | "Everyone except external users" granted edit rights or higher. (Reads the shared-items report for that group.) |
@@ -74,7 +76,9 @@ Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity an
 | MP.COPILOT.4021 | The unified audit log is on. (Runs Maester's MT.1172.) |
 | MP.COPILOT.4024 | An Insider Risk Management policy covers risky use of AI. (Runs Maester's MT.1174.) |
 | MP.COPILOT.5001 | The AI Administrator role is assigned to at least one person. |
+| MP.COPILOT.5002 | Copilot settings in the Microsoft 365 admin center are reviewed. (Manual.) |
 | MP.COPILOT.5003 | Agents have an active owner. (Runs Maester's MT.1122; Copilot Studio agents; needs a Dataverse connection.) |
+| MP.COPILOT.5006 | Who can use and share agents is set deliberately. (Manual.) |
 | MP.COPILOT.5010 | Agents require users to sign in. (Runs Maester's MT.1114; Copilot Studio agents; needs a Dataverse connection.) |
 | MP.COPILOT.5015 | Agents are not shared with unrestricted access. (Runs Maester's MT.1113; Copilot Studio agents; needs a Dataverse connection.) |
 | MP.COPILOT.5016 | Agents have no risky HTTP configurations. (Runs Maester's MT.1115; Copilot Studio agents; needs a Dataverse connection.) |
@@ -88,6 +92,7 @@ Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity an
 | MP.COPILOT.6003 | Copilot use is spread across users. (Reads the usage report export.) |
 | MP.COPILOT.6004 | Copilot is used in Word, Excel or PowerPoint. (Reads the usage report export.) |
 | MP.COPILOT.6005 | Copilot Chat use. (Information. Reads the Copilot Chat usage report export.) |
+| MP.COPILOT.6006 | An operating model for governing Copilot and AI use is defined. (Manual.) |
 
 Pass marks that are not a Microsoft limit are this pack's own conventions and are stated in each test's guide.
 
