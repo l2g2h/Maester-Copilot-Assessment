@@ -1,4 +1,4 @@
-﻿function Test-CopilotReadinessMfaCapableUsers {
+﻿function Test-CopilotReadinessMfaCapableUser {
     <#
     .SYNOPSIS
     All member users are registered for multifactor authentication. Runs Maester's test CIS.M365.5.2.3.4.

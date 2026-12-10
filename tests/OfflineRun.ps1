@@ -22,6 +22,10 @@ Path to Maester.psd1.
 .EXAMPLE
 ./tests/OfflineRun.ps1 -MaesterModule ../maester/powershell/Maester.psd1
 #>
+# The stand-ins must be global to win over the Microsoft Graph module's commands, they share the scenario through
+# global variables, and they take the real commands' parameters without using most of them.
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Global stand-in functions for the Graph commands read the scenario from global variables.')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'The stand-ins accept the parameters of the commands they replace.')]
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
