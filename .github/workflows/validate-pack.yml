@@ -85,3 +85,24 @@ jobs:
           $row = Invoke-MtTest -Path ./copilot-readiness -Id 'MP.COPILOT.6001' -Config @{ GlobalSettings = @{ 'CopilotReadiness.EvidencePath' = $evidence.FullName } } -WarningAction SilentlyContinue
           "MP.COPILOT.6001 with an empty usage report: $($row.Result)"
           if ("$($row.Result)" -ne 'Skipped') { throw "MP.COPILOT.6001 should be Skipped for an empty report, got $($row.Result)." }
+
+      - name: Offline run with made-up Graph answers
+        shell: pwsh
+        run: ./tests/OfflineRun.ps1 -MaesterModule "$env:RUNNER_TEMP\maester\powershell\Maester.psd1"
+
+      - name: Run script with -MaesterReport, nothing connected
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'report-run') -Force
+          $script = Join-Path $env:GITHUB_WORKSPACE 'Invoke-CopilotReadinessAssessment.ps1'
+          Set-Location $work
+          & $script -MaesterPath "$env:RUNNER_TEMP\maester" -SkipConnect -SkipInstall -Quiet -MaesterReport
+          $run = Get-ChildItem ./Output -Directory | Sort-Object Name | Select-Object -Last 1
+          $rows = @(Get-Content (Join-Path $run.FullName 'results.json') -Raw | ConvertFrom-Json)
+          $tests = @(Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE 'copilot-readiness/tests') -Filter 'Test.*.ps1')
+          "results.json rows: $($rows.Count)"
+          if ($rows.Count -ne $tests.Count) { throw "Expected $($tests.Count) rows in results.json, got $($rows.Count)." }
+          $html = @(Get-ChildItem (Join-Path $run.FullName 'maester') -Filter '*.html')
+          "Maester report files: $((Get-ChildItem (Join-Path $run.FullName 'maester')).Name -join ', ')"
+          if ($html.Count -ne 1) { throw "Expected one HTML report from Maester, found $($html.Count)." }

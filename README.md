@@ -167,6 +167,20 @@ Before you use the script:
 - **"Need admin approval"** for an account that is not an administrator: see [Roles and consent](#roles-and-consent-for-a-read-only-run). With your own app registration for Microsoft Graph, pass `-GraphClientId` and `-TenantId`.
 - **SharePoint Online** is left out, with a warning, when `-SharePointClientId` is not given. The admin address is worked out from the tenant; pass `-SharePointAdminUrl` when that fails.
 
+### Maester's own report (optional)
+
+Add `-MaesterReport` to also get Maester's own report for the run: an HTML page, a Markdown file and Maester's results file, in a folder named `maester` inside the run's output folder. It is off unless you give the switch.
+
+```powershell
+& "<path to>\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1" -MaesterReport
+```
+
+- The checks still run once. `results.json`, `results.csv` and `summary.md` are written from the same results and are the same as without the switch.
+- To make Maester write its report, the script installs the pack from this copy into the folder you run from. That leaves two small files there, `maester-config.json` and `maester-packs.lock.json`, and a copy of the pack under `.maester` in your user profile. They hold the path of your copy and nothing about the tenant. A `maester-config.json` that is already there gets the pack added to it.
+- Nothing is sent to Maester: telemetry is turned off for the install and the run.
+- Maester's report and results file hold tenant data, like every other file of a run.
+- Checked with made-up data and on GitHub's Windows runner with nothing connected. Not yet run against a tenant.
+
 ### If Security & Compliance does not connect
 
 On some PCs the Windows sign-in window for Security & Compliance never opens and the sign-in table shows `Security & Compliance  Failed  Unknown Status: Unexpected`. The script then tries once more through the browser by itself. If you connect by hand (`Connect-IPPSSession -DisableWAM`), run the script afterwards with `-SkipConnect`; it clears Maester's remembered session list first, so the new connection is seen.
@@ -181,6 +195,7 @@ The end of the run and the top of `summary.md` name any service that did not con
 | `-OutputPath` | Where the run folders go. Default: `Output` in the current folder. |
 | `-EvidencePath` | Folder with the files exported from the admin centers. Default: `Evidence` in the current folder. |
 | `-FastSiteList` | Read the SharePoint site list without its detailed attributes. Quicker on a large tenant; label, activity and storage values may then be missing or wrong. Default: detailed. |
+| `-MaesterReport` | Also write Maester's own report (HTML, Markdown, results file) into `maester` inside the run folder. Off by default. |
 | `-RequestOversharingReports` | Ask SharePoint for the oversharing reports and download the finished ones before the tests run. Needs `-SharePointAdminUrl`. Off by default. |
 | `-MaesterPath` | Path to Maester.psd1 or to a clone of Maester. |
 | `-TenantId` | Tenant to sign in to. |
@@ -229,7 +244,9 @@ Every pull request and every change on main runs `.github/workflows/validate-pac
 - Maester's validator `Test-MtPack` does not accept the pack;
 - a check has no guide (`Test.<ID>.md`);
 - a check ends as Error or returns no row when nothing is connected (the expected result is Investigate for every check);
-- a report with headings and no rows is not reported as Skipped.
+- a report with headings and no rows is not reported as Skipped;
+- the offline run `tests/OfflineRun.ps1` misses one of its expectations: it plays three made-up Contoso tenants (Copilot licensed, no Copilot licence, every read refused) through stand-ins for the Microsoft Graph commands and checks the results of the six checks that read Graph themselves;
+- the run script with `-MaesterReport` and nothing connected does not write one result row per check and one HTML report.
 
 It does not prove that a check reads a real tenant correctly; [STATUS.md](STATUS.md) says what has been proven.
 
