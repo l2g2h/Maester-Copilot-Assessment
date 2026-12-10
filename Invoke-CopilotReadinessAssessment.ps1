@@ -44,6 +44,14 @@ look only here; a file is recognised by its column headings, so its name does no
 whose export is missing gives Investigate with the steps to export it. The folder is never written
 to. Like the results, the exports hold tenant data: keep them out of any repository.
 
+.PARAMETER MaesterReport
+Also write Maester's own report (HTML, Markdown and Maester's results file) for this run, into a folder
+named maester inside the run's output folder. Off unless given. The checks still run once: this script's
+own files are written from the same results. To do this the pack is installed from this copy into the
+folder you run from, which leaves two small files there, maester-config.json and maester-packs.lock.json,
+and a copy of the pack under .maester in your user profile. Nothing is sent to Maester (telemetry is off
+for the install and the run).
+
 .PARAMETER MaesterPath
 Path to Maester.psd1, or to a clone of Maester (its powershell\Maester.psd1 is used).
 
@@ -110,6 +118,7 @@ param(
     [string] $EvidencePath = (Join-Path (Get-Location) 'Evidence'),
     [switch] $RequestOversharingReports,
     [switch] $FastSiteList,
+    [switch] $MaesterReport,
     [string] $MaesterPath,
     [string[]] $Service = @('Graph'),
     [string] $SharePointClientId,
@@ -350,7 +359,30 @@ $localConfig = Join-Path (Get-Location) 'maester-config.json'
 if (Test-Path -LiteralPath $localConfig -PathType Leaf) { $runConfig += $localConfig }
 $runConfig += @{ GlobalSettings = @{ 'CopilotReadiness.EvidencePath' = $evidenceFolder; 'CopilotReadiness.FastSiteList' = [bool]$FastSiteList } }
 
-$rows = @(Invoke-MtTest -Path $packPath -Config $runConfig -Verbose:$detail)
+# The run's output folder is made now, so Maester's own report can be written inside it.
+$runFolder = Join-Path $OutputPath (Get-Date -Format 'yyyyMMdd-HHmmss')
+New-Item -ItemType Directory -Path $runFolder -Force | Out-Null
+
+if ($MaesterReport) {
+    # Maester's report is written by Invoke-Maester, which loads a pack only when it is installed. So the pack is
+    # installed from this copy into the folder run from, then run once; the rows feed this script's files too.
+    Write-Host '  -MaesterReport: installing the pack from this copy into the current folder, then running it through Invoke-Maester.'
+    $telemetryBefore = $env:MAESTER_DISABLE_TELEMETRY
+    $env:MAESTER_DISABLE_TELEMETRY = '1'
+    try {
+        Install-MtPack $packPath -Scope Project -Force -NonInteractive -AcceptRisk Low -InformationAction SilentlyContinue | Out-Null
+        # Installing writes maester-config.json in the current folder; it goes first so the pack stays installed.
+        $maesterConfig = @((Join-Path (Get-Location) 'maester-config.json')) + @($runConfig | Where-Object { $_ -isnot [string] })
+        $maesterFolder = Join-Path $runFolder 'maester'
+        $maesterResult = Invoke-Maester -Pack COPILOT -SkipBuiltIn -DisableTelemetry -SkipGraphConnect -NonInteractive -OutputFolder $maesterFolder -PassThru -Config $maesterConfig -Verbose:$detail
+        $rows = @($maesterResult.Tests | Where-Object { "$($_.Id)" -like 'MP.COPILOT.*' })
+        Write-Host "  Maester's own report: $maesterFolder"
+    }
+    finally { $env:MAESTER_DISABLE_TELEMETRY = $telemetryBefore }
+}
+else {
+    $rows = @(Invoke-MtTest -Path $packPath -Config $runConfig -Verbose:$detail)
+}
 if ($ExcludeManual) { $rows = @($rows | Where-Object { @($_.Tag) -notcontains 'Manual' }) }
 if ($rows.Count -eq 0) { throw 'The pack returned no results. Run Test-MtPack on the pack folder to see why.' }
 
@@ -383,9 +415,6 @@ $flat = foreach ($row in ($rows | Sort-Object Id)) {
 
 # ---- Write the results ----
 Write-Step 'Step 5 of 5: writing the results'
-$runFolder = Join-Path $OutputPath (Get-Date -Format 'yyyyMMdd-HHmmss')
-New-Item -ItemType Directory -Path $runFolder -Force | Out-Null
-
 $flat | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $runFolder 'results.json') -Encoding utf8
 $flat | Export-Csv -LiteralPath (Join-Path $runFolder 'results.csv') -Encoding utf8
 

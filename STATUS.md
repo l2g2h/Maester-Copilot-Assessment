@@ -6,6 +6,9 @@ Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.6.0, 54 checks.
 
 ## Summary
 
+- **`-MaesterReport`** (Maester's own HTML report from the same run): checked with made-up data and on GitHub's Windows runner with nothing connected; not run against a tenant.
+- **Offline run with made-up Graph answers** (`tests/OfflineRun.ps1`, on every pull request): three made-up tenants; asserts MP.COPILOT.1001, 1005, 1007, 2004, 2009 and 5001.
+
 - **Stage 2 run, 2026-12-09:** Graph, Exchange Online and Security & Compliance, signed in one after the other as an account without Global Administrator. All three connected (Security & Compliance through the browser retry). The five Purview checks MP.COPILOT.4012, 4014, 4015, 4016 and 4019 gave real results for the first time. SharePoint, Dataverse and every check that reads an exported file have still not run in a tenant.
 
 - **Installing from the release:** `Install-MtPack ... -Version v0.1.0-preview.1 -IncludeRecent` worked on 2026-12-09 (Linux, Maester 3.0 from source, nothing connected), and an installed check ran. Not tried on Windows.
