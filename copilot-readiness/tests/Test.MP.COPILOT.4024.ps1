@@ -17,6 +17,8 @@
     [OutputType([bool])]
     param()
 
-    # Maester already checks this. The engine decides whether MT.1174 can run (connections, licences).
-    return Invoke-CopilotReadinessBuiltInTest -Id 'MT.1174'
+    # Maester already checks this. MT.1174 skips only when it could not read the policies: the
+    # Get-InsiderRiskPolicy command is missing (no licence, or the account holds no Insider Risk Management
+    # role), the account is not authorised, or the read failed. Each of those is "could not run".
+    return Invoke-CopilotReadinessBuiltInTest -Id 'MT.1174' -SkipMeansCouldNotRun
 }
