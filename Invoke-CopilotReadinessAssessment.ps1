@@ -186,8 +186,9 @@ elseif (-not (Get-Module -Name Maester)) {
         }
     }
 }
-if ($manifest) { Write-Host "         from $manifest"; Import-Module $manifest -Force -Verbose:$detail }
-elseif (-not (Get-Module -Name Maester)) { Import-Module Maester -Verbose:$detail }
+# Loading is never verbose: it prints one line for each of Maester's 1,500 or so functions and buries the run's own output.
+if ($manifest) { Write-Host "         from $manifest"; Import-Module $manifest -Force -Verbose:$false }
+elseif (-not (Get-Module -Name Maester)) { Import-Module Maester -Verbose:$false }
 
 $maester = Get-Module -Name Maester | Select-Object -First 1
 if (-not $maester) { throw 'Maester could not be loaded. Get a copy next to this repository (git clone https://github.com/maester365/maester) or pass -MaesterPath with the path to one.' }

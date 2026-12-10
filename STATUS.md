@@ -2,9 +2,11 @@
 
 This page says, for every check and script in this repository, how far it has been tested. It is kept current with every change. "Offline" means the check was run with made-up Contoso data on a development machine; it does not mean the check has seen a real tenant or a real exported file.
 
-Last updated: 2026-12-09. Pack version 0.6.0, 54 checks.
+Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.6.0, 54 checks.
 
 ## Summary
+
+- **Stage 2 run, 2026-12-09:** Graph, Exchange Online and Security & Compliance, signed in one after the other as an account without Global Administrator. All three connected (Security & Compliance through the browser retry). The five Purview checks MP.COPILOT.4012, 4014, 4015, 4016 and 4019 gave real results for the first time. SharePoint, Dataverse and every check that reads an exported file have still not run in a tenant.
 
 - **Installing from the release:** `Install-MtPack ... -Version v0.1.0-preview.1 -IncludeRecent` worked on 2026-12-09 (Linux, Maester 3.0 from source, nothing connected), and an installed check ran. Not tried on Windows.
 
@@ -57,16 +59,16 @@ Last updated: 2026-12-09. Pack version 0.6.0, 54 checks.
 | MP.COPILOT.4009 | The default sharing link is for specific people. | Runs Maester's CISA.MS.SHAREPOINT.2.1 | Offline only, made-up data |
 | MP.COPILOT.4010 | Sites that use Restricted Content Discovery. | Reads the tenant | Offline only, made-up data |
 | MP.COPILOT.4011 | Restricted access control and site lifecycle policies are reviewed. | A person verifies | Ran in a tenant (Stage 1, 2026-12-04) |
-| MP.COPILOT.4012 | Sensitivity labels are published. | Runs Maester's MT.1173, CIS.M365.3.3.1 | Offline only, made-up data |
+| MP.COPILOT.4012 | Sensitivity labels are published. | Runs Maester's MT.1173, CIS.M365.3.3.1 | Ran in a tenant (Stage 2, 2026-12-09, as an account without Global Administrator: real result) |
 | MP.COPILOT.4013 | SharePoint sites carry a sensitivity label. | Reads the tenant, or the Active sites export | Offline only, made-up data |
-| MP.COPILOT.4014 | Data loss prevention policies are enabled. | Runs Maester's CIS.M365.3.2.1 | Offline only, made-up data |
-| MP.COPILOT.4015 | A data loss prevention policy covers Microsoft 365 Copilot. | Runs Maester's MT.1175 | Offline only, made-up data |
-| MP.COPILOT.4016 | Automatic sensitivity labelling is enforced. | Reads the tenant | Offline only, made-up data |
+| MP.COPILOT.4014 | Data loss prevention policies are enabled. | Runs Maester's CIS.M365.3.2.1 | Ran in a tenant (Stage 2, 2026-12-09, as an account without Global Administrator: real result) |
+| MP.COPILOT.4015 | A data loss prevention policy covers Microsoft 365 Copilot. | Runs Maester's MT.1175 | Ran in a tenant (Stage 2, 2026-12-09, as an account without Global Administrator: real result) |
+| MP.COPILOT.4016 | Automatic sensitivity labelling is enforced. | Reads the tenant | Ran in a tenant (Stage 2, 2026-12-09, as an account without Global Administrator: real result) |
 | MP.COPILOT.4018 | Few SharePoint sites are inactive and still hold content. | Reads the tenant, or the Active sites export | Offline only, made-up data |
-| MP.COPILOT.4019 | A retention policy covers Copilot interactions. | Runs Maester's MT.1176 | Offline only, made-up data |
+| MP.COPILOT.4019 | A retention policy covers Copilot interactions. | Runs Maester's MT.1176 | Ran in a tenant (Stage 2, 2026-12-09, as an account without Global Administrator: real result) |
 | MP.COPILOT.4020 | SharePoint storage on sites with no sensitivity label. | Reads the tenant, or the Active sites export | Offline only, made-up data |
 | MP.COPILOT.4021 | The unified audit log is on. | Runs Maester's MT.1172 | Ran in a tenant (Stage 2, 2026-12-04) |
-| MP.COPILOT.4024 | An Insider Risk Management policy covers risky use of AI. | Runs Maester's MT.1174 | Offline only, made-up data |
+| MP.COPILOT.4024 | An Insider Risk Management policy covers risky use of AI. | Runs Maester's MT.1174 | Ran in a tenant (Stage 2, 2026-12-09, as an account without Global Administrator: could not read the policies as a reader account; reported as could not run from the next version) |
 | MP.COPILOT.5001 | The AI Administrator role is assigned to at least one person. | Reads the tenant | Ran in a tenant (Stage 1, 2026-12-04) |
 | MP.COPILOT.5003 | Agents have an active owner. | Runs Maester's MT.1122 | Offline only, made-up data |
 | MP.COPILOT.5010 | Agents require users to sign in. | Runs Maester's MT.1114 | Offline only, made-up data |

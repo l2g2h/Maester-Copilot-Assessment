@@ -204,14 +204,14 @@ cd ..
 
 ## Roles and consent for a read-only run
 
-The assessment only reads. It can run as an account that holds reader roles instead of Global Administrator. This table says which Microsoft Entra role each part needs. "Per Microsoft" means the role's access is documented on the linked Microsoft page; **none of this has been run in a tenant as a low-privilege account yet** ([STATUS.md](STATUS.md)).
+The assessment only reads. It can run as an account that holds reader roles instead of Global Administrator. This table says which Microsoft Entra role each part needs. "Per Microsoft" means the role's access is documented on the linked Microsoft page. On 2026-12-09 the Graph, Exchange Online and Purview parts ran in a test tenant as an account without Global Administrator and worked, except the Insider Risk check; the SharePoint and agent parts have not been run that way ([STATUS.md](STATUS.md)).
 
 | Part of the run | Role for the account that runs it | Basis |
 |---|---|---|
 | Microsoft Graph checks (licensing, identity) | Global Reader | Per Microsoft: [Global Reader](https://learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference#global-reader). The four Graph permissions (`Organization.Read.All`, `RoleManagement.Read.Directory`, `User.Read.All`, `IdentityRiskyUser.Read.All`) must also be consented, see below. |
 | Exchange Online checks | Global Reader | Per Microsoft: Global Reader maps to the View-Only Organization Management role group ([Permissions in Exchange Online](https://learn.microsoft.com/exchange/permissions-exo/permissions-exo)). |
 | Purview checks: labels, DLP, retention, audit | Global Reader | Per Microsoft: the Global Reader role group holds Sensitivity Label Reader and the View-Only DLP, Retention Management and Audit Logs roles ([Roles and role groups](https://learn.microsoft.com/defender-office-365/scc-permissions)). |
-| Purview check: Insider Risk policies | Not known | The Global Reader role group holds no Insider Risk role on that page. Expect Investigate ("could not run") for a reader account until this is tried. |
+| Purview check: Insider Risk policies (MP.COPILOT.4024) | An Insider Risk Management role group in Microsoft Purview | Seen in a real run on 2026-12-09: as an account with Global Reader the policies could not be read, and the check shows Investigate (could not run). |
 | SharePoint checks (sharing settings, site list) | SharePoint Administrator, or Global Reader | Per Microsoft, Global Reader has read access to SharePoint Online PowerShell cmdlets and read APIs. Not tried with PnP PowerShell; SharePoint Administrator is the safe choice. |
 | `Request-OversharingReports.ps1` | SharePoint Administrator; for the two shared-items reports also SharePoint Advanced Management Administrator | Per Microsoft: [PowerShell for data access governance](https://learn.microsoft.com/sharepoint/powershell-for-data-access-governance). It asks SharePoint to create reports, so a reader role is not enough. |
 | Copilot Studio agent checks (`-Service Dataverse`) | Power Platform Administrator | Not verified. The account must be able to read the agents in the Dataverse environment. |
