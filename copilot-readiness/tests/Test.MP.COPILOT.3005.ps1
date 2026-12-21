@@ -10,7 +10,7 @@
         Feature = 'Network',
         Area = 'Device, app, and network readiness',
         ResourceType = 'Tenant',
-        Severity = 'Medium',
+        Severity = 'High',
         Tag = 'Manual',
         Service = 'None'
     )]
