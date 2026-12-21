@@ -8,7 +8,8 @@ module's commands (a function wins over a cmdlet of the same name): Get-MgContex
 Invoke-MgGraphRequest. The last one answers from the made-up Contoso data in this file.
 
 Three tenants are played:
-- Configured: Copilot licences bought and mostly assigned, an AI Administrator, one risky Copilot user.
+- Configured: Copilot licences bought and mostly assigned, an AI Administrator, one risky Copilot user,
+  Windows devices in Intune.
 - NoCopilot: no Copilot licence at all.
 - Refused: every Graph read fails.
 
@@ -48,6 +49,14 @@ $e5Sku = @{ skuId = '22222222-2222-2222-2222-222222222222'; skuPartNumber = 'SPE
 $copilotUsers = 1..9 | ForEach-Object { @{ id = "aaaaaaaa-0000-0000-0000-00000000000$_"; displayName = "Contoso User $_"; userPrincipalName = "user$_@contoso.com"; accountEnabled = $true } }
 $guests = @(@{ id = 'g1'; accountEnabled = $true }, @{ id = 'g2'; accountEnabled = $false }, @{ id = 'g3'; accountEnabled = $true })
 $aiRole = @{ id = '33333333-3333-3333-3333-333333333333'; displayName = 'AI Administrator' }
+# Windows devices in Intune: eight on Windows 11 builds the Copilot app supports and one on Windows 10 belong to
+# Copilot licensed users (8 of 9 = 88.9%, the middle band); two more Windows 10 devices belong to other users.
+$windowsDevices = @(
+    1..8 | ForEach-Object { @{ id = "device-$_"; operatingSystem = 'Windows'; osVersion = $(if ($_ % 2) { '10.0.26100.2314' } else { '10.0.22631.4317' }); userId = "aaaaaaaa-0000-0000-0000-00000000000$_" } }
+    @{ id = 'device-9'; operatingSystem = 'Windows'; osVersion = '10.0.19045.5131'; userId = 'aaaaaaaa-0000-0000-0000-000000000009' }
+    @{ id = 'device-10'; operatingSystem = 'Windows'; osVersion = '10.0.19045.5131'; userId = 'bbbbbbbb-0000-0000-0000-000000000001' }
+    @{ id = 'device-11'; operatingSystem = 'Windows'; osVersion = '10.0.19044.1288'; userId = 'bbbbbbbb-0000-0000-0000-000000000002' }
+)
 
 $global:CopilotOfflineScenario = 'Configured'
 $global:CopilotOfflineData = @{
@@ -58,6 +67,7 @@ $global:CopilotOfflineData = @{
         'roleDefinitions'                = @($aiRole)
         'roleAssignments'                = @(@{ id = 'assignment-1'; principalId = 'aaaaaaaa-0000-0000-0000-000000000001'; roleDefinitionId = $aiRole.id })
         'identityProtection/riskyUsers'  = @(@{ id = 'aaaaaaaa-0000-0000-0000-000000000002'; riskLevel = 'high'; riskLastUpdatedDateTime = '2026-01-15T00:00:00Z' })
+        'deviceManagement/managedDevices' = $windowsDevices
     }
     NoCopilot  = @{
         'subscribedSkus'                 = @($e5Sku)
@@ -66,6 +76,8 @@ $global:CopilotOfflineData = @{
         'roleDefinitions'                = @($aiRole)
         'roleAssignments'                = @()
         'identityProtection/riskyUsers'  = @()
+        # No licence, so the whole fleet is graded: 8 of 11 supported = 72.7%, below the fail mark.
+        'deviceManagement/managedDevices' = $windowsDevices
     }
 }
 
@@ -88,9 +100,9 @@ function global:Invoke-MgGraphRequest {
 
 # ---- What each made-up tenant must give ----
 $expected = @{
-    Configured = @{ '1001' = 'Passed'; '1005' = 'Passed'; '1007' = 'Passed'; '2004' = 'Passed'; '2009' = 'Failed'; '5001' = 'Passed' }
-    NoCopilot  = @{ '1001' = 'Investigate'; '1005' = 'Passed'; '1007' = 'Passed'; '2004' = 'Passed'; '2009' = 'Investigate'; '5001' = 'Investigate' }
-    Refused    = @{ '1001' = 'Investigate'; '1005' = 'Investigate'; '1007' = 'Investigate'; '2004' = 'Investigate'; '2009' = 'Investigate'; '5001' = 'Investigate' }
+    Configured = @{ '1001' = 'Passed'; '1005' = 'Passed'; '1007' = 'Passed'; '2004' = 'Passed'; '2009' = 'Failed'; '3006' = 'Investigate'; '5001' = 'Passed' }
+    NoCopilot  = @{ '1001' = 'Investigate'; '1005' = 'Passed'; '1007' = 'Passed'; '2004' = 'Passed'; '2009' = 'Investigate'; '3006' = 'Failed'; '5001' = 'Investigate' }
+    Refused    = @{ '1001' = 'Investigate'; '1005' = 'Investigate'; '1007' = 'Investigate'; '2004' = 'Investigate'; '2009' = 'Investigate'; '3006' = 'Investigate'; '5001' = 'Investigate' }
 }
 $testCount = @(Get-ChildItem (Join-Path $packPath 'tests') -Filter 'Test.*.ps1').Count
 $problems = [System.Collections.Generic.List[string]]::new()
