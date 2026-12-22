@@ -219,6 +219,8 @@ cd ..
 
 ## Roles and consent for a read-only run
 
+**For the tenant's own administrator:** [docs/client-setup-guide.md](docs/client-setup-guide.md) is a step-by-step guide you can send to a client. It covers the assessment account, the approval of the sign-in permissions, the SharePoint app registration, an optional eligible Global Administrator assignment, and the clean-up afterwards.
+
 The assessment only reads. It can run as an account that holds reader roles instead of Global Administrator. This table says which Microsoft Entra role each part needs. "Per Microsoft" means the role's access is documented on the linked Microsoft page. On 2026-12-09 the Graph, Exchange Online and Purview parts ran in a test tenant as an account without Global Administrator and worked, except the Insider Risk check; the SharePoint and agent parts have not been run that way ([STATUS.md](STATUS.md)).
 
 | Part of the run | Role for the account that runs it | Basis |
