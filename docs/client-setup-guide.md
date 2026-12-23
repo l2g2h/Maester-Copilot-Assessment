@@ -160,26 +160,102 @@ In the `Approve` line near the end of the block, change `consentType = 'Principa
 
 ## Step 3: Register the app for the SharePoint sign-in
 
-SharePoint Online does not accept the sign-in app from step 2. The SharePoint checks sign in with PnP PowerShell, which needs an app registration in your own tenant.
+SharePoint Online does not accept the sign-in app from step 2. The SharePoint checks sign in with PnP PowerShell, which needs an app registration in your own tenant. Because this app is your own, you can create it in the admin center or with a command. All three ways below make the same app; choose one.
 
-Run this once in PowerShell 7.4 or later, and sign in as a Global Administrator when the window opens.
+| Way | Needs | Proven? |
+|---|---|---|
+| A. Microsoft Entra admin center | A browser | The registration was completed this way in a tenant. An assessment run with that app has not been seen yet |
+| B. PowerShell 7.4 or later | PnP PowerShell (the command installs it) | Yes: the app was made this way in a test tenant and the SharePoint checks connected with it |
+| C. Windows PowerShell 5.1 | Nothing extra (uses the module from step 2) | Not yet run |
 
-```powershell
-if (-not (Get-Module -ListAvailable PnP.PowerShell)) {
-    Install-Module PnP.PowerShell -Scope CurrentUser
-}
-Register-PnPEntraIDAppForInteractiveLogin -ApplicationName 'Copilot readiness assessment (SharePoint sign-in)' -Tenant contoso.onmicrosoft.com -SharePointDelegatePermissions 'AllSites.FullControl'
-```
-
-1. A sign-in window opens. Sign in as a Global Administrator.
-2. The command waits about a minute, then a consent window opens. Read the permissions it lists and accept.
-3. The command prints the **Application (client) ID**. Copy it; you send it back in step 5.
+Whichever way you choose, do it as a Global Administrator, and keep the **Application (client) ID** it gives you. You send it back in step 5.
 
 About the permission: `AllSites.FullControl` is delegated. The app can do only what the signed-in assessment account can do in SharePoint, and the assessment only reads.
 
+### Way A: Microsoft Entra admin center (no PowerShell)
+
+1. Open the [Microsoft Entra admin center](https://entra.microsoft.com) and go to **App registrations > New registration**.
+2. **Name:** `Copilot readiness assessment (SharePoint sign-in)`.
+3. **Supported account types:** "Accounts in this organizational directory only".
+4. **Redirect URI:** choose the platform **Public client/native (mobile & desktop)** and enter `http://localhost`. Choose **Register**.
+5. Open **Authentication**, set **Allow public client flows** to **Yes**, and choose **Save**.
+6. Open **API permissions > Add a permission > SharePoint > Delegated permissions**, expand **AllSites**, tick **AllSites.FullControl**, and choose **Add permissions**. Leave the Microsoft Graph `User.Read` entry that is already there.
+7. Choose **Grant admin consent for (your organization)** and confirm. Both rows should then show a green tick.
+8. Open **Overview** and copy the **Application (client) ID**.
+
+Menu names can differ slightly between versions of the admin center.
+
+*Proven on 2026-12-23: the registration was completed with these steps in a tenant. Not yet verified: an assessment run that signs in to SharePoint with an app made this way. The settings are chosen to match the app that Way B creates.*
+
+### Way B: PowerShell 7.4 or later
+
+This does not run in Windows PowerShell 5.1. If PowerShell 7 is not installed, install it first (for example `winget install --id Microsoft.PowerShell --source winget`, not tested by the authors of this guide), then open **PowerShell 7** from the Start menu.
+
+Change the first line to your tenant's domain, then paste the whole block.
+
+```powershell
+$tenant = 'contoso.onmicrosoft.com';
+if (-not (Get-Module -ListAvailable PnP.PowerShell)) { Write-Host 'Installing PnP.PowerShell (a minute or two)...'; Install-Module PnP.PowerShell -Scope CurrentUser -Force; };
+Register-PnPEntraIDAppForInteractiveLogin -ApplicationName 'Copilot readiness assessment (SharePoint sign-in)' -Tenant $tenant -SharePointDelegatePermissions 'AllSites.FullControl';
+```
+
+1. A sign-in window opens. Sign in as a Global Administrator.
+2. The command waits about 30 seconds, then a consent page opens. It should list exactly two permissions: "Have full control of all site collections" and "Sign you in and read your profile".
+3. **Tick "Consent on behalf of your organization"**, then choose **Accept**. This is the opposite of step 2, where that box stays unticked.
+4. The command prints a block that ends with `AzureAppId/ClientId` and a long ID. Copy the ID.
+
 PnP's instructions: [Register an Entra ID application to use with PnP PowerShell](https://pnp.github.io/powershell/articles/registerapplication.html).
 
-*Proven: an app made this way worked for a different assessment tool in a test tenant, with an account that held SharePoint Administrator. It has not yet been run with this assessment. Not verified: whether the command adds permissions beyond the one named; check the consent window in point 2.*
+*Proven on 2026-12-23 in a test tenant on PowerShell 7: the `Register-PnPEntraIDAppForInteractiveLogin` line made the app, the consent page listed the two permissions above, and the assessment's SharePoint checks then connected with it. The first two lines of the block as written here (the `$tenant` variable and the install line) have not been run in this form.*
+
+### Way C: Windows PowerShell 5.1
+
+PnP PowerShell's command does not exist for Windows PowerShell 5.1. This block creates the same app through Microsoft Graph, using the sign-in module that step 2 installed. Open a new PowerShell window, paste the whole block, and sign in as a Global Administrator. If a "Permissions requested" page appears at that sign-in, leave "Consent on behalf of your organization" unticked and choose **Accept**.
+
+```powershell
+$appName = 'Copilot readiness assessment (SharePoint sign-in)';
+$ErrorActionPreference = 'Stop';
+Write-Host 'Step 1 of 4: checking for the Microsoft Graph sign-in module' -ForegroundColor Cyan;
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12;
+if (-not (Get-Module -ListAvailable -Name Microsoft.Graph.Authentication)) { Write-Host '  Not installed. Installing for the current user (a minute or two)...'; Install-Module -Name Microsoft.Graph.Authentication -Scope CurrentUser -Force -AllowClobber; };
+Import-Module Microsoft.Graph.Authentication;
+Write-Host 'Step 2 of 4: a sign-in window opens. Sign in as a Global Administrator.' -ForegroundColor Cyan;
+try { Connect-MgGraph -Scopes 'Application.ReadWrite.All','DelegatedPermissionGrant.ReadWrite.All' -NoWelcome; } catch { Write-Host "  SIGN-IN FAILED: $($_.Exception.Message)" -ForegroundColor Red; };
+if (-not (Get-MgContext)) { Write-Host 'NOT SIGNED IN. Nothing was changed. Close this window, open a new one and try again.' -ForegroundColor Red; } else { try {
+  Write-Host "  Signed in as $((Get-MgContext).Account)";
+  Write-Host 'Step 3 of 4: looking up SharePoint Online and Microsoft Graph' -ForegroundColor Cyan;
+  $spo = (Invoke-MgGraphRequest -Method GET -Uri "v1.0/servicePrincipals?`$filter=appId eq '00000003-0000-0ff1-ce00-000000000000'" -OutputType PSObject).value | Select-Object -First 1;
+  $graph = (Invoke-MgGraphRequest -Method GET -Uri "v1.0/servicePrincipals?`$filter=appId eq '00000003-0000-0000-c000-000000000000'" -OutputType PSObject).value | Select-Object -First 1;
+  if (-not $spo) { throw 'SharePoint Online was not found in this tenant.'; };
+  $spoScope = $spo.oauth2PermissionScopes | Where-Object { $_.value -eq 'AllSites.FullControl' } | Select-Object -First 1;
+  $graphScope = $graph.oauth2PermissionScopes | Where-Object { $_.value -eq 'User.Read' } | Select-Object -First 1;
+  if (-not $spoScope) { throw 'The SharePoint permission AllSites.FullControl was not found.'; };
+  $already = (Invoke-MgGraphRequest -Method GET -Uri "v1.0/applications?`$filter=displayName eq '$appName'" -OutputType PSObject).value | Select-Object -First 1;
+  if ($already) { Write-Host "An app with this name already exists. Nothing was changed. Its client ID is: $($already.appId)" -ForegroundColor Yellow; } else {
+    Write-Host 'Step 4 of 4: creating the app registration and approving its two permissions' -ForegroundColor Cyan;
+    $body = @{ displayName = $appName; signInAudience = 'AzureADMyOrg'; isFallbackPublicClient = $true; publicClient = @{ redirectUris = @('http://localhost') }; requiredResourceAccess = @( @{ resourceAppId = '00000003-0000-0ff1-ce00-000000000000'; resourceAccess = @( @{ id = $spoScope.id; type = 'Scope' } ) }, @{ resourceAppId = '00000003-0000-0000-c000-000000000000'; resourceAccess = @( @{ id = $graphScope.id; type = 'Scope' } ) } ) } | ConvertTo-Json -Depth 10;
+    $app = Invoke-MgGraphRequest -Method POST -Uri 'v1.0/applications' -Body $body -ContentType 'application/json' -OutputType PSObject;
+    Write-Host "  App registration created. Waiting for it to become available...";
+    $appSp = $null; foreach ($try in 1..6) { Start-Sleep -Seconds 5; try { $appSp = Invoke-MgGraphRequest -Method POST -Uri 'v1.0/servicePrincipals' -Body (@{ appId = $app.appId } | ConvertTo-Json) -ContentType 'application/json' -OutputType PSObject; break; } catch { Write-Host "  not ready yet (attempt $try of 6)"; }; };
+    if (-not $appSp) { throw "The app registration was created (client ID $($app.appId)) but its enterprise application could not be created. Tell the assessor."; };
+    Invoke-MgGraphRequest -Method POST -Uri 'v1.0/oauth2PermissionGrants' -Body (@{ clientId = $appSp.id; consentType = 'AllPrincipals'; resourceId = $spo.id; scope = 'AllSites.FullControl' } | ConvertTo-Json) -ContentType 'application/json' | Out-Null;
+    Invoke-MgGraphRequest -Method POST -Uri 'v1.0/oauth2PermissionGrants' -Body (@{ clientId = $appSp.id; consentType = 'AllPrincipals'; resourceId = $graph.id; scope = 'User.Read' } | ConvertTo-Json) -ContentType 'application/json' | Out-Null;
+    Write-Host "DONE. App registered and approved: $appName" -ForegroundColor Green;
+    Write-Host "CLIENT ID TO SEND BACK: $($app.appId)" -ForegroundColor Green;
+  };
+} catch { Write-Host "FAILED: $($_.Exception.Message)" -ForegroundColor Red; } finally { Disconnect-MgGraph | Out-Null; Write-Host 'Signed out.'; }; };
+```
+
+What you should see:
+
+| Line on screen | Meaning |
+|---|---|
+| `DONE. App registered and approved: ...` in green | The app exists and its two permissions are approved for your organization |
+| `CLIENT ID TO SEND BACK: ...` in green | The value for step 5 |
+| `An app with this name already exists. Nothing was changed.` | It prints that app's client ID. Use it, or delete the old app first |
+| Anything in red | It did not finish. Send the red text to the assessor |
+
+*Not yet run. The block parses in Windows PowerShell syntax and follows the same pattern as the step 2 block, which is proven. It creates the app with the same settings as Way A.*
 
 ---
 
@@ -209,7 +285,7 @@ Microsoft's instructions: [Assign Microsoft Entra roles in Privileged Identity M
 ## Step 5: Send these three values back
 
 1. The sign-in name of the assessment account, for example `copilot-assessment@contoso.onmicrosoft.com`. Send the first password by a separate, secure route.
-2. The **Application (client) ID** that step 3 printed.
+2. The **Application (client) ID** from step 3.
 3. Your SharePoint admin address, for example `https://contoso-admin.sharepoint.com`.
 
 None of these is a secret by itself, but send the password separately and never by the same message.
@@ -240,7 +316,7 @@ None of these is a secret by itself, but send the password separately and never 
 | The PowerShell window closes by itself at the sign-in in step 2 | Seen once in the trial; the cause is not known | Open a new PowerShell window and paste the block again |
 | Red "Unexpected token" errors as soon as you paste in step 2 | Only part of the block was copied, or an older copy without semicolons was used | Copy the whole block from this guide again, from its first line to its last |
 | `FAILED` with a "not found" or "does not exist" message in step 2 | Most likely the account on the first line is misspelled or does not exist (not seen in the trial) | Correct the first line and paste again |
-| `Register-PnPEntraIDAppForInteractiveLogin` is not recognized | PnP PowerShell is missing or PowerShell is older than 7.4 | Install PowerShell 7.4 or later, then run step 3 again |
+| `Register-PnPEntraIDAppForInteractiveLogin` is not recognized | PnP PowerShell is missing or PowerShell is older than 7.4 | Use Way A or Way C of step 3, or install PowerShell 7.4 or later and run Way B again |
 | The assessor reports that the SharePoint checks could not run | The client ID is wrong, or the account's SharePoint Administrator role is not active | Check the ID from step 3 and the role from step 1 |
 
 ---
