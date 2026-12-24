@@ -90,6 +90,10 @@ jobs:
         shell: pwsh
         run: ./tests/OfflineRun.ps1 -MaesterModule "$env:RUNNER_TEMP\maester\powershell\Maester.psd1"
 
+      - name: Word writer copy and the three Word documents
+        shell: pwsh
+        run: ./tests/WordReport.ps1
+
       - name: Run script with -MaesterReport, nothing connected
         shell: pwsh
         run: |

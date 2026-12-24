@@ -52,6 +52,22 @@ folder you run from, which leaves two small files there, maester-config.json and
 and a copy of the pack under .maester in your user profile. Nothing is sent to Maester (telemetry is off
 for the install and the run).
 
+.PARAMETER WordReport
+Also writes three Word documents into the run's folder: "Copilot readiness - Executive summary.docx",
+"Copilot readiness - Technical action list.docx" and "Copilot readiness - Implementation plan.docx". They
+are built from this run's results.json by Export-CopilotReadinessWord.ps1; Microsoft Word is not needed to
+write them. Off by default. Run that script by itself to make them again from an earlier run.
+
+.PARAMETER BrandingFile
+For -WordReport: a JSON file with PreparedBy, CoverImage, CoverImageWidthInches and AccentColor, the same
+file the Secure Score documents use. Optional.
+
+.PARAMETER PreparedBy
+For -WordReport: who prepared the report, for the cover. Wins over the branding file.
+
+.PARAMETER PreparedFor
+For -WordReport: the organization the report is for, for the cover.
+
 .PARAMETER MaesterPath
 Path to Maester.psd1, or to a clone of Maester (its powershell\Maester.psd1 is used).
 
@@ -119,6 +135,10 @@ param(
     [switch] $RequestOversharingReports,
     [switch] $FastSiteList,
     [switch] $MaesterReport,
+    [switch] $WordReport,
+    [string] $BrandingFile,
+    [string] $PreparedBy,
+    [string] $PreparedFor,
     [string] $MaesterPath,
     [string[]] $Service = @('Graph'),
     [string] $SharePointClientId,
@@ -455,6 +475,20 @@ foreach ($area in ($flat | Group-Object Area | Sort-Object { ($_.Group | Select-
     foreach ($item in $area.Group) { $lines.Add("| $($item.Id) | $($item.Result) | $($item.Title) |") }
 }
 $lines | Set-Content -LiteralPath (Join-Path $runFolder 'summary.md') -Encoding utf8
+
+# ---- The Word documents, when asked for ----
+if ($WordReport) {
+    Write-Host '         Writing the Word documents'
+    # Maester's own tests, so the implementation plan can print the steps of a test a check points to.
+    $maesterTests = @((Join-Path $maester.ModuleBase 'builtin-pester'), (Join-Path $maester.ModuleBase '../tests')) | Where-Object { Test-Path -LiteralPath $_ -PathType Container } | Select-Object -First 1
+    $word = @{ ResultsPath = (Join-Path $runFolder 'results.json'); OutputFolder = $runFolder; Quiet = [bool]$Quiet }
+    if ($maesterTests) { $word.MaesterTestsPath = "$maesterTests" }
+    if ($BrandingFile) { $word.BrandingFile = $BrandingFile }
+    if ($PreparedBy) { $word.PreparedBy = $PreparedBy }
+    if ($PreparedFor) { $word.PreparedFor = $PreparedFor }
+    try { & (Join-Path $PSScriptRoot 'Export-CopilotReadinessWord.ps1') @word }
+    catch { Write-Host "         The Word documents could not be written: $($_.Exception.Message)" -ForegroundColor Red }
+}
 
 $flat | Format-Table Id, Result, Title -AutoSize | Out-Host
 Write-Host (($counts | ForEach-Object { "$($_.Name): $($_.Count)" }) -join ' | ')

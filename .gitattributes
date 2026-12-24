@@ -1,0 +1,2 @@
+# The Word writer copy is compared byte for byte with its recorded hashes: never convert its line endings.
+report/word-writer/*.ps1 -text

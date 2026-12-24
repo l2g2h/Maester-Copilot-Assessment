@@ -4,6 +4,8 @@ This page says, for every check and script in this repository, how far it has be
 
 Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.8.1, 61 checks. Version 0.8.1 (2026-12-24) changed spelling to American English throughout; no check logic changed.
 
+Word documents (2026-12-24): `-WordReport` writes an executive summary, a technical action list and an implementation plan. Tested with made-up Contoso data only (schema validator, LibreOffice). Not yet opened in Microsoft Word and not yet built from a real run.
+
 ## Summary
 
 - **`-MaesterReport`** (Maester's own HTML report from the same run): checked with made-up data and on GitHub's Windows runner with nothing connected; not run against a tenant.

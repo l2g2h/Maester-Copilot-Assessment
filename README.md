@@ -10,6 +10,8 @@ Status: in development, and not yet run against a real tenant.
 | --- | --- |
 | `copilot-readiness/` | The pack: manifest, tests and helpers. Its [README](copilot-readiness/README.md) lists every test. |
 | `Invoke-CopilotReadinessAssessment.ps1` | Runs the pack and writes the results to an `Output` folder. |
+| `Export-CopilotReadinessWord.ps1` | Writes the three Word documents from a run's `results.json`. The run script calls it with `-WordReport`. |
+| `report/` | What the Word documents are built with: the layouts (`CopilotWord.ps1`) and a copy of the Word writer (`word-writer/`, never edited here). |
 
 The script sits outside the pack folder because a Maester pack may contain only function definitions.
 
@@ -181,6 +183,39 @@ Add `-MaesterReport` to also get Maester's own report for the run: an HTML page,
 - Maester's report and results file hold tenant data, like every other file of a run.
 - Checked with made-up data and on GitHub's Windows runner with nothing connected. Not yet run against a tenant.
 
+### Word documents (optional)
+
+Add `-WordReport` to also get three Word documents in the run's output folder. It is off unless you give the switch.
+
+```powershell
+& "<path to>\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1" -WordReport -PreparedFor 'Contoso'
+```
+
+| Document | For | What it holds |
+| --- | --- | --- |
+| `Copilot readiness - Executive summary.docx` | Decision makers | Counts per area, the top risks, what a person has to review, what the assessment could not see, next steps. No fix steps. |
+| `Copilot readiness - Technical action list.docx` | The IT team | Every check, area by area: ID, status, severity, what was found, links to Microsoft's documentation. Landscape. |
+| `Copilot readiness - Implementation plan.docx` | Whoever does the work | Each point that needs action or review: what was found, what to do, links, and empty fields for owner, effort, target date and notes. Then what is still needed to complete the assessment. |
+
+- The documents are built from the run's `results.json`. Nothing more is read from the tenant, and Microsoft Word is not needed to write them.
+- To make them again from an earlier run, for example with other branding, run the export by itself:
+
+  ```powershell
+  & "<path to>\Maester-Copilot-Assessment\Export-CopilotReadinessWord.ps1" -ResultsPath .\Output\<run folder>\results.json -PreparedFor 'Contoso'
+  ```
+
+  `-Audience Executive` (or `Technical`, `Implementation`) writes only the ones you name.
+- Cover and colors: `-BrandingFile` takes a JSON file with `PreparedBy`, `CoverImage` (a PNG or JPEG; a path beside the file is fine), `CoverImageWidthInches` and `AccentColor` (six hexadecimal digits). It is the same file the Secure Score documents use. `-PreparedBy` and `-PreparedFor` set the cover line.
+
+  ```json
+  { "PreparedBy": "Fabrikam Consulting", "CoverImage": "cover.png", "CoverImageWidthInches": 6.5, "AccentColor": "1F3864" }
+  ```
+- A cell shows the opening of a long result and says so when it is shortened or a table is left out; the complete text is in `results.csv`.
+- For a check that runs one of Maester's own tests, the implementation plan also prints that test's remediation steps when Maester's test folder is found beside the Maester module in use.
+- The documents hold tenant data, like every other file of a run.
+- The Word writer under `report/word-writer` is a copy from the Maester fork at https://github.com/l2g2h/maester-secure-score (MIT, Copyright (c) 2024 Maester Team). `report/word-writer/README.md` says how to update it; a test fails when the copy differs from its recorded source.
+- Checked with made-up Contoso data: the files pass an Office schema validator and render in LibreOffice. Not yet opened in Microsoft Word, and not yet built from a real run.
+
 ### If Security & Compliance does not connect
 
 On some PCs the Windows sign-in window for Security & Compliance never opens and the sign-in table shows `Security & Compliance  Failed  Unknown Status: Unexpected`. The script then tries once more through the browser by itself. If you connect by hand (`Connect-IPPSSession -DisableWAM`), run the script afterward with `-SkipConnect`; it clears Maester's remembered session list first, so the new connection is seen.
@@ -196,6 +231,8 @@ The end of the run and the top of `summary.md` name any service that did not con
 | `-EvidencePath` | Folder with the files exported from the admin centers. Default: `Evidence` in the current folder. |
 | `-FastSiteList` | Read the SharePoint site list without its detailed attributes. Quicker on a large tenant; label, activity and storage values may then be missing or wrong. Default: detailed. |
 | `-MaesterReport` | Also write Maester's own report (HTML, Markdown, results file) into `maester` inside the run folder. Off by default. |
+| `-WordReport` | Also write the three Word documents into the run folder. Off by default. |
+| `-BrandingFile`, `-PreparedBy`, `-PreparedFor` | For `-WordReport`: the branding file and the cover line. |
 | `-RequestOversharingReports` | Ask SharePoint for the oversharing reports and download the finished ones before the tests run. Needs `-SharePointAdminUrl`. Off by default. |
 | `-MaesterPath` | Path to Maester.psd1 or to a clone of Maester. |
 | `-TenantId` | Tenant to sign in to. |
@@ -252,6 +289,7 @@ Every pull request and every change on main runs `.github/workflows/validate-pac
 - the offline run `tests/OfflineRun.ps1` misses one of its expectations: it plays three made-up Contoso tenants (Copilot licensed, no Copilot license, every read refused) through stand-ins for the Microsoft Graph commands and checks the results of the seven checks that read Graph themselves;
 - the run script with `-MaesterReport` and nothing connected does not write one result row per check and one HTML report;
 - a result file carries a full folder path under a user profile;
+- `tests/WordReport.ps1` fails: a file of the Word writer copy differs from its recorded hash, or the three Word documents built from made-up Contoso results are not well-formed, miss expected text, lose the ">" of a click path, or name a folder under a user profile;
 - the PowerShell style check (PSScriptAnalyzer, errors and warnings, settings in `PSScriptAnalyzerSettings.psd1`) reports a finding.
 
 It does not prove that a check reads a real tenant correctly; [STATUS.md](STATUS.md) says what has been proven.
