@@ -4,7 +4,7 @@
     Returns the SharePoint site list from the live connection, or from the Active sites export when SharePoint is not connected.
 
     .DESCRIPTION
-    The site tests (sites with a label, inactive sites, storage on unlabelled sites) need one row per
+    The site tests (sites with a label, inactive sites, storage on unlabeled sites) need one row per
     site. With a SharePoint Online connection the rows come from Get-CopilotReadinessSite. Without
     one, the Active sites export from the SharePoint admin center is read from the evidence folder
     and its rows are given the same property names, so a test reads both the same way:

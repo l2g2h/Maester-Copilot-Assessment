@@ -1,4 +1,4 @@
-Agents extend Copilot with instructions, knowledge and actions, and people can build and share them. The agent settings in the Microsoft 365 admin center decide which kinds of agents are permitted, who may share them and who may use them. Left at their defaults, they may allow more than the organisation intends.
+Agents extend Copilot with instructions, knowledge and actions, and people can build and share them. The agent settings in the Microsoft 365 admin center decide which kinds of agents are permitted, who may share them and who may use them. Left at their defaults, they may allow more than the organization intends.
 
 This is a manual check. It always gives an **Investigate** result with the places to look, because this pack cannot read these settings. It carries the tag `Manual`; run with `-ExcludeTag Manual` to leave manual checks out.
 

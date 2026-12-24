@@ -1,4 +1,4 @@
-Copilot in Word, Excel and PowerPoint for the web needs third-party cookies, and so does the Safe Links check that Copilot Chat makes before it opens a link. Organisations that block third-party cookies by browser policy find that Copilot does not work in the web apps, or that links in answers do not open.
+Copilot in Word, Excel and PowerPoint for the web needs third-party cookies, and so does the Safe Links check that Copilot Chat makes before it opens a link. Organizations that block third-party cookies by browser policy find that Copilot does not work in the web apps, or that links in answers do not open.
 
 This is a manual check. It always gives an **Investigate** result with the places to look, because this pack cannot read these settings. It carries the tag `Manual`; run with `-ExcludeTag Manual` to leave manual checks out.
 

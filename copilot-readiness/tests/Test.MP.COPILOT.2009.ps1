@@ -1,7 +1,7 @@
 ﻿function Test-CopilotReadinessRiskyLicensedUser {
     <#
     .SYNOPSIS
-    No user who holds a Microsoft 365 Copilot licence is currently flagged as at risk by Microsoft Entra ID Protection.
+    No user who holds a Microsoft 365 Copilot license is currently flagged as at risk by Microsoft Entra ID Protection.
     #>
     [MaesterTest(
         Id = 'MP.COPILOT.2009',
@@ -21,13 +21,13 @@
         if (-not (Test-CopilotReadinessService -Service 'Graph')) { return $false }
         # Risky-user data comes from Microsoft Entra ID Protection, which needs Microsoft Entra ID P2.
         if ((Get-MtLicenseInformation -Product EntraID) -notin 'P2', 'Governance') {
-            Write-CopilotReadinessLicenceMissing -Kind Security -Detail 'The tenant has no Microsoft Entra ID P2 licence, so Microsoft Entra ID Protection keeps no list of risky users to compare with the Copilot licence holders.'
+            Write-CopilotReadinessLicenseMissing -Kind Security -Detail 'The tenant has no Microsoft Entra ID P2 license, so Microsoft Entra ID Protection keeps no list of risky users to compare with the Copilot license holders.'
             return $false
         }
 
         $licensed = @(Get-CopilotReadinessLicensedUser)
         if ($licensed.Count -eq 0) {
-            Write-CopilotReadinessLicenceMissing -Kind Copilot -Detail 'No user holds a licence that includes Microsoft 365 Copilot, so there is nobody to compare with the risky users list.'
+            Write-CopilotReadinessLicenseMissing -Kind Copilot -Detail 'No user holds a license that includes Microsoft 365 Copilot, so there is nobody to compare with the risky users list.'
             return $false
         }
 
@@ -37,7 +37,7 @@
 
         $hits = @($licensed | Where-Object { $riskById.ContainsKey($_.id) })
         if ($hits.Count -eq 0) {
-            Add-MtTestResultDetail -Result "Well done. None of the $($licensed.Count) users with a Microsoft 365 Copilot licence is currently flagged as at risk."
+            Add-MtTestResultDetail -Result "Well done. None of the $($licensed.Count) users with a Microsoft 365 Copilot license is currently flagged as at risk."
             return $true
         }
 
@@ -45,7 +45,7 @@
             $entry = $riskById[$user.id]
             "| $($user.displayName) | $($entry.riskLevel) | $($entry.riskLastUpdatedDateTime) |"
         }
-        $text = "$($hits.Count) of the $($licensed.Count) users with a Microsoft 365 Copilot licence are currently flagged as at risk.`n`n"
+        $text = "$($hits.Count) of the $($licensed.Count) users with a Microsoft 365 Copilot license are currently flagged as at risk.`n`n"
         $text += "| User | Risk level | Risk last updated |`n| --- | --- | --- |`n" + ($rows -join "`n")
         Add-MtTestResultDetail -Result $text
         return $false

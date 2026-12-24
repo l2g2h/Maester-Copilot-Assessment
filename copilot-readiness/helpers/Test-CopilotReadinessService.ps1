@@ -10,7 +10,7 @@
     Otherwise it records Investigate, with the services that are missing and how to connect them,
     and returns $false; the test then returns $false.
 
-    Skipped stays for a test that ran and found nothing to judge (no Copilot licence in the tenant,
+    Skipped stays for a test that ran and found nothing to judge (no Copilot license in the tenant,
     an empty report).
 
     .PARAMETER Service

@@ -1,7 +1,7 @@
 ﻿function Test-CopilotReadinessNoDeviceBasedLicensing {
     <#
     .SYNOPSIS
-    The tenant has no device-based Microsoft 365 Apps licences, which do not work with Copilot.
+    The tenant has no device-based Microsoft 365 Apps licenses, which do not work with Copilot.
     #>
     [MaesterTest(
         Id = 'MP.COPILOT.1005',
@@ -29,12 +29,12 @@
         foreach ($sku in $deviceSkus) { $units += [int]$sku.prepaidUnits.enabled }
 
         if ($units -le 0) {
-            Add-MtTestResultDetail -Result 'Well done. The tenant has no Microsoft 365 Apps for enterprise (device) licences.'
+            Add-MtTestResultDetail -Result 'Well done. The tenant has no Microsoft 365 Apps for enterprise (device) licenses.'
             return $true
         }
 
-        # Owning the licence does not show which users rely on it, so a person has to look.
-        Add-MtTestResultDetail -Investigate -Result "The tenant has $units Microsoft 365 Apps for enterprise (device) licences. Microsoft 365 Copilot is not available with device-based licensing, so confirm that every user who will get Copilot has a user-based Microsoft 365 Apps licence."
+        # Owning the license does not show which users rely on it, so a person has to look.
+        Add-MtTestResultDetail -Investigate -Result "The tenant has $units Microsoft 365 Apps for enterprise (device) licenses. Microsoft 365 Copilot is not available with device-based licensing, so confirm that every user who will get Copilot has a user-based Microsoft 365 Apps license."
         return $false
     }
     catch {

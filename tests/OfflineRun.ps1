@@ -8,9 +8,9 @@ module's commands (a function wins over a cmdlet of the same name): Get-MgContex
 Invoke-MgGraphRequest. The last one answers from the made-up Contoso data in this file.
 
 Three tenants are played:
-- Configured: Copilot licences bought and mostly assigned, an AI Administrator, one risky Copilot user,
+- Configured: Copilot licenses bought and mostly assigned, an AI Administrator, one risky Copilot user,
   Windows devices in Intune.
-- NoCopilot: no Copilot licence at all.
+- NoCopilot: no Copilot license at all.
 - Refused: every Graph read fails.
 
 Only the checks that read Microsoft Graph themselves are asserted. Checks that wrap Maester's own tests,
@@ -40,7 +40,7 @@ Import-Module $MaesterModule -Force -WarningAction SilentlyContinue
 # ---- Made-up Contoso data ----
 $copilotSku = @{ skuId = '11111111-1111-1111-1111-111111111111'; skuPartNumber = 'Microsoft_365_Copilot'; capabilityStatus = 'Enabled'; consumedUnits = 9; prepaidUnits = @{ enabled = 10 }; servicePlans = @(@{ servicePlanName = 'M365_COPILOT_APPS'; servicePlanId = '44444444-4444-4444-4444-444444444444' }) }
 $e5Sku = @{ skuId = '22222222-2222-2222-2222-222222222222'; skuPartNumber = 'SPE_E5'; capabilityStatus = 'Enabled'; consumedUnits = 20; prepaidUnits = @{ enabled = 25 }; servicePlans = @(
-        # The two Entra ID plan IDs are Microsoft's published ones: Maester recognises the licence level by them.
+        # The two Entra ID plan IDs are Microsoft's published ones: Maester recognizes the license level by them.
         @{ servicePlanName = 'AAD_PREMIUM'; servicePlanId = '41781fb2-bc02-4b7c-bd55-b576c07bb09d' }
         @{ servicePlanName = 'AAD_PREMIUM_P2'; servicePlanId = 'eec0eb4f-6444-4f95-aba0-50c24d67f998' }
         @{ servicePlanName = 'MIP_S_CLP1'; servicePlanId = '55555555-5555-5555-5555-555555555555' }
@@ -76,7 +76,7 @@ $global:CopilotOfflineData = @{
         'roleDefinitions'                = @($aiRole)
         'roleAssignments'                = @()
         'identityProtection/riskyUsers'  = @()
-        # No licence, so the whole fleet is graded: 8 of 11 supported = 72.7%, below the fail mark.
+        # No license, so the whole fleet is graded: 8 of 11 supported = 72.7%, below the fail mark.
         'deviceManagement/managedDevices' = $windowsDevices
     }
 }

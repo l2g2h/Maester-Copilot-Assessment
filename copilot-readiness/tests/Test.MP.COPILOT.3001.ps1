@@ -32,7 +32,7 @@
 
         $licensed = @($evidence.Rows | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Pattern '^hascopilotlicen[sc]e(been)?assigned$' -As Flag) -eq $true })
         if ($licensed.Count -eq 0) {
-            Write-CopilotReadinessLicenceMissing -Kind Copilot -Detail "The readiness report ($($evidence.File)) shows no user with a Copilot licence, so there is nobody whose update channel could be measured."
+            Write-CopilotReadinessLicenseMissing -Kind Copilot -Detail "The readiness report ($($evidence.File)) shows no user with a Copilot license, so there is nobody whose update channel could be measured."
             return $false
         }
         $notEligible = @($licensed | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Uses eligible update channel' -As Flag) -ne $true })

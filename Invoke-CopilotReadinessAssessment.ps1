@@ -40,7 +40,7 @@ against a tenant.
 .PARAMETER EvidencePath
 Folder that holds the files exported from the Microsoft admin centers (the Copilot readiness and
 usage reports, for example). Default: Evidence in the current folder. The tests that read an export
-look only here; a file is recognised by its column headings, so its name does not matter. A test
+look only here; a file is recognized by its column headings, so its name does not matter. A test
 whose export is missing gives Investigate with the steps to export it. The folder is never written
 to. Like the results, the exports hold tenant data: keep them out of any repository.
 
@@ -395,7 +395,7 @@ function Get-GuideSection {
 }
 $guideFolder = Join-Path $packPath 'tests'
 
-# Last line of defence: no result text leaves this script with a path under a user profile in it. The pack shortens
+# Last line of defense: no result text leaves this script with a path under a user profile in it. The pack shortens
 # its own paths; this also covers text that comes from Maester's own tests and from error messages.
 function Hide-LocalPath {
     param([string] $Text)

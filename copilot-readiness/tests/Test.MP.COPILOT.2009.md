@@ -1,8 +1,8 @@
-Microsoft Entra ID Protection flags a user as at risk when it sees signs that the account may be compromised, such as leaked credentials. A compromised account with a Microsoft 365 Copilot licence gives an attacker a quick way to search and summarise everything that user can reach.
+Microsoft Entra ID Protection flags a user as at risk when it sees signs that the account may be compromised, such as leaked credentials. A compromised account with a Microsoft 365 Copilot license gives an attacker a quick way to search and summarize everything that user can reach.
 
-This test compares the users who hold a Copilot licence with the users whose risk state is **at risk**. It needs Microsoft Entra ID P2 and the Graph permission `IdentityRiskyUser.Read.All`.
+This test compares the users who hold a Copilot license with the users whose risk state is **at risk**. It needs Microsoft Entra ID P2 and the Graph permission `IdentityRiskyUser.Read.All`.
 
-Without Microsoft Graph connected the result is **Investigate** (could not run). Without a Microsoft Entra ID P2 licence in the tenant, or with no Copilot licence holder yet, the result is also **Investigate**, with the kind of licence gap explained, so the row stays open.
+Without Microsoft Graph connected the result is **Investigate** (could not run). Without a Microsoft Entra ID P2 license in the tenant, or with no Copilot license holder yet, the result is also **Investigate**, with the kind of license gap explained, so the row stays open.
 
 #### Remediation action
 

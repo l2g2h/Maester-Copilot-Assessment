@@ -18,7 +18,7 @@
     param()
 
     # Maester already checks this. MT.1174 skips only when it could not read the policies: the
-    # Get-InsiderRiskPolicy command is missing (no licence, or the account holds no Insider Risk Management
-    # role), the account is not authorised, or the read failed. Each of those is "could not run".
+    # Get-InsiderRiskPolicy command is missing (no license, or the account holds no Insider Risk Management
+    # role), the account is not authorized, or the read failed. Each of those is "could not run".
     return Invoke-CopilotReadinessBuiltInTest -Id 'MT.1174' -SkipMeansCouldNotRun
 }

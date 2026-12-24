@@ -1,6 +1,6 @@
 Microsoft 365 Copilot answers with everything the signed-in user can reach, so a stolen password gives an attacker a fast way to search that content. A Conditional Access policy that requires multifactor authentication for all users is the first protection.
 
-This pack does not check this itself. It runs Maester's own test **MT.1007** and shows that test's result here, so the Copilot readiness results are complete in one place. When it cannot run because a connection or a licence is missing, the result is **Investigate**, with the reason.
+This pack does not check this itself. It runs Maester's own test **MT.1007** and shows that test's result here, so the Copilot readiness results are complete in one place. When it cannot run because a connection or a license is missing, the result is **Investigate**, with the reason.
 
 #### Remediation action
 

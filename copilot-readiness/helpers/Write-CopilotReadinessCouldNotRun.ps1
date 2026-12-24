@@ -12,7 +12,7 @@
     "nothing to judge" from inside its try block reaches the catch too.
 
     The result text starts with "To verify: this test could not run". Tools that read the results
-    (the Word export, for example) recognise a could-not-run row by those words: do not change them.
+    (the Word export, for example) recognize a could-not-run row by those words: do not change them.
 
     The error message is shown as Microsoft or PowerShell gave it. It stays in the local results;
     it can name a user or a site, so treat the results as tenant data.

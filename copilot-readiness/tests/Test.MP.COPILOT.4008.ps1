@@ -17,6 +17,6 @@
     [OutputType([bool])]
     param()
 
-    # Maester already checks this. The engine decides whether its tests can run (connections, licences).
+    # Maester already checks this. The engine decides whether its tests can run (connections, licenses).
     return Invoke-CopilotReadinessBuiltInTest -Id 'CISA.MS.SHAREPOINT.1.1', 'CISA.MS.SHAREPOINT.1.2'
 }

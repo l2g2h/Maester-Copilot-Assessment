@@ -1,12 +1,12 @@
 ﻿function Get-CopilotReadinessEvidenceKind {
     <#
     .SYNOPSIS
-    Returns the kinds of portal export this pack can read, and how each is recognised.
+    Returns the kinds of portal export this pack can read, and how each is recognized.
 
     .DESCRIPTION
     Some Copilot readiness data has no interface this pack can read during a run: it is only available
     as a file exported from a Microsoft admin center. Each kind listed here is one such export. A file
-    is recognised by the column headings in its first row, never by its name, so an export keeps
+    is recognized by the column headings in its first row, never by its name, so an export keeps
     working after it is renamed.
 
     Each heading is first reduced to its lower-case letters and digits (ConvertTo-CopilotReadinessColumnKey),

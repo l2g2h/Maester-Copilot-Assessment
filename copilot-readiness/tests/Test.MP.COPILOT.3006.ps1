@@ -4,9 +4,9 @@
     Windows devices managed by Intune run a Windows version the Microsoft Copilot app supports (Windows 11, version 22H2 or later).
 
     .DESCRIPTION
-    Grades the Windows devices whose primary user holds a Microsoft 365 Copilot licence, and shows the
+    Grades the Windows devices whose primary user holds a Microsoft 365 Copilot license, and shows the
     figures for every Windows device in Intune as information. When no licensed user has a Windows device
-    in Intune (for example before any licence is bought), every Windows device is graded instead.
+    in Intune (for example before any license is bought), every Windows device is graded instead.
     Device names are not written to the result, only counts per Windows build.
     #>
     [MaesterTest(
@@ -58,11 +58,11 @@
 
         if ($licensedDevices.Count -gt 0) {
             $graded = $licensedDevices
-            $basis = "the $($graded.Count) Windows devices whose primary user holds a Microsoft 365 Copilot licence"
+            $basis = "the $($graded.Count) Windows devices whose primary user holds a Microsoft 365 Copilot license"
         }
         else {
             $graded = @($rows)
-            $basis = if ($licensedIds.Count -eq 0) { "all $($graded.Count) Windows devices in Intune, because no user holds a Microsoft 365 Copilot licence yet" }
+            $basis = if ($licensedIds.Count -eq 0) { "all $($graded.Count) Windows devices in Intune, because no user holds a Microsoft 365 Copilot license yet" }
             else { "all $($graded.Count) Windows devices in Intune, because no Copilot licensed user is the primary user of a Windows device there" }
         }
 

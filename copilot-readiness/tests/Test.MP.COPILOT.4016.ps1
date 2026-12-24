@@ -1,11 +1,11 @@
 ﻿function Test-CopilotReadinessAutoLabelingEnforced {
     <#
     .SYNOPSIS
-    At least one auto-labelling policy for sensitivity labels is enforced, not only simulated.
+    At least one auto-labeling policy for sensitivity labels is enforced, not only simulated.
     #>
     [MaesterTest(
         Id = 'MP.COPILOT.4016',
-        Title = 'Automatic sensitivity labelling is enforced.',
+        Title = 'Automatic sensitivity labeling is enforced.',
         Product = 'Microsoft 365 Copilot',
         Feature = 'Sensitivity labels',
         Area = 'Data security and governance',
@@ -21,7 +21,7 @@
         if (-not (Test-CopilotReadinessService -Service 'SecurityCompliance')) { return $false }
 
         if (-not (Get-Command -Name 'Get-AutoSensitivityLabelPolicy' -ErrorAction SilentlyContinue)) {
-            Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'The command Get-AutoSensitivityLabelPolicy is not available in this Security & Compliance session, so auto-labelling policies cannot be read.'
+            Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'The command Get-AutoSensitivityLabelPolicy is not available in this Security & Compliance session, so auto-labeling policies cannot be read.'
             return $null
         }
 
@@ -32,14 +32,14 @@
         $table = if ($rows) { "`n`n| Policy | Mode |`n| --- | --- |`n" + ($rows -join "`n") } else { '' }
 
         if ($enforced.Count -gt 0) {
-            Add-MtTestResultDetail -Result "Well done. $($enforced.Count) of $($policies.Count) auto-labelling policies are enforced.$table"
+            Add-MtTestResultDetail -Result "Well done. $($enforced.Count) of $($policies.Count) auto-labeling policies are enforced.$table"
             return $true
         }
         if ($policies.Count -gt 0) {
-            Add-MtTestResultDetail -Result "The tenant has $($policies.Count) auto-labelling policies, but none is enforced. A policy in simulation finds matching content and labels nothing.$table"
+            Add-MtTestResultDetail -Result "The tenant has $($policies.Count) auto-labeling policies, but none is enforced. A policy in simulation finds matching content and labels nothing.$table"
             return $false
         }
-        Add-MtTestResultDetail -Result 'The tenant has no auto-labelling policy for sensitivity labels. Files are labelled only when a user chooses a label or a default label applies.'
+        Add-MtTestResultDetail -Result 'The tenant has no auto-labeling policy for sensitivity labels. Files are labeled only when a user chooses a label or a default label applies.'
         return $false
     }
     catch {

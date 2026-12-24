@@ -1,11 +1,11 @@
 ﻿function Test-CopilotReadinessLicensePoolAssigned {
     <#
     .SYNOPSIS
-    Most purchased Microsoft 365 Copilot licences are assigned to users.
+    Most purchased Microsoft 365 Copilot licenses are assigned to users.
     #>
     [MaesterTest(
         Id = 'MP.COPILOT.1001',
-        Title = 'Purchased Microsoft 365 Copilot licences are assigned.',
+        Title = 'Purchased Microsoft 365 Copilot licenses are assigned.',
         Product = 'Microsoft 365 Copilot',
         Feature = 'Licensing',
         Area = 'Licensing and prerequisites',
@@ -16,7 +16,7 @@
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        # Share of purchased licences that must be assigned for the test to pass. The pack's own convention, not a Microsoft limit.
+        # Share of purchased licenses that must be assigned for the test to pass. The pack's own convention, not a Microsoft limit.
         [ValidateRange(1, 100)]
         [int] $MinimumAssignedPercent = 90
     )
@@ -26,7 +26,7 @@
 
         $skus = @(Get-CopilotReadinessSku)
         if ($skus.Count -eq 0) {
-            Write-CopilotReadinessLicenceMissing -Kind Copilot -Detail 'The tenant has no subscription that includes Microsoft 365 Copilot, so there is no licence pool to measure.'
+            Write-CopilotReadinessLicenseMissing -Kind Copilot -Detail 'The tenant has no subscription that includes Microsoft 365 Copilot, so there is no license pool to measure.'
             return $false
         }
 
@@ -41,7 +41,7 @@
         }
 
         if ($purchased -le 0) {
-            Write-CopilotReadinessLicenceMissing -Kind Copilot -Detail 'The Copilot subscriptions in the tenant report no enabled licences, so there is no licence pool to measure.'
+            Write-CopilotReadinessLicenseMissing -Kind Copilot -Detail 'The Copilot subscriptions in the tenant report no enabled licenses, so there is no license pool to measure.'
             return $false
         }
 
@@ -49,9 +49,9 @@
         $passed = $percent -ge $MinimumAssignedPercent
 
         $summary = if ($passed) {
-            "Well done. $percent% of the purchased Microsoft 365 Copilot licences are assigned ($assigned of $purchased)."
+            "Well done. $percent% of the purchased Microsoft 365 Copilot licenses are assigned ($assigned of $purchased)."
         } else {
-            "Only $percent% of the purchased Microsoft 365 Copilot licences are assigned ($assigned of $purchased). The pass mark is $MinimumAssignedPercent%."
+            "Only $percent% of the purchased Microsoft 365 Copilot licenses are assigned ($assigned of $purchased). The pass mark is $MinimumAssignedPercent%."
         }
         $table = "| Subscription | Purchased | Assigned | Unassigned |`n| --- | --- | --- | --- |`n" + ($rows -join "`n")
         Add-MtTestResultDetail -Result "$summary`n`n$table"

@@ -66,7 +66,7 @@ By default it also shows Maester's own detailed progress messages, so a slow ste
 | Services | Tests that can run |
 | --- | --- |
 | Graph | Licensing and identity |
-| plus ExchangeOnline, SecurityCompliance | Mailbox, labels, DLP, retention, audit, auto-labelling, Insider Risk |
+| plus ExchangeOnline, SecurityCompliance | Mailbox, labels, DLP, retention, audit, auto-labeling, Insider Risk |
 | plus SharePointOnline | Sharing settings and the per-site checks. Needs an app registration for PnP PowerShell: see [Register an application for PnP PowerShell](https://pnp.github.io/powershell/articles/registerapplication.html) |
 | plus Dataverse | The Copilot Studio agent checks (MP.COPILOT.5003, 5010, 5015 to 5022). Signs in to Azure as well; Maester finds the Dataverse environment by itself, or takes it from `DataverseEnvironmentUrl` in `maester-config.json`. You can also connect by hand with `Connect-Maester -Service Graph, Dataverse` and run with `-SkipConnect`. Not yet run against a tenant. |
 
@@ -98,10 +98,10 @@ Other tools read these files (the Word export in the Secure Score repository, fo
 | --- | --- |
 | **Passed** | The check ran and the tenant meets it. Information rows (tag `Information`) always pass and only report figures. |
 | **Failed** | The check ran and the tenant does not meet it. |
-| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or the check ended in an error (the text then starts "To verify: this test could not run"); or a **licence gap**: no Microsoft 365 Copilot licence yet ("nothing to assess yet"), or a licence for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
+| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or the check ended in an error (the text then starts "To verify: this test could not run"); or a **license gap**: no Microsoft 365 Copilot license yet ("nothing to assess yet"), or a license for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
 | **Skipped** | The check ran and had nothing to judge for a reason that is not a gap: an empty report, too few users to measure a spread, a setting this version of a connection does not report. |
 
-A check that could not run, or that had no licence to work on, is never shown as Skipped, so a run cannot look cleaner than it is.
+A check that could not run, or that had no license to work on, is never shown as Skipped, so a run cannot look cleaner than it is.
 
 ### Tests that read exported reports
 
@@ -127,7 +127,7 @@ Step 4 prints the evidence folder and how many .csv files it holds. A check whos
 
 ### The SharePoint oversharing reports
 
-Seven checks (MP.COPILOT.4001 to 4007) read SharePoint's data access governance reports from the evidence folder. The reports need SharePoint Advanced Management or a Microsoft 365 Copilot licence in the tenant. There are two ways to get them.
+Seven checks (MP.COPILOT.4001 to 4007) read SharePoint's data access governance reports from the evidence folder. The reports need SharePoint Advanced Management or a Microsoft 365 Copilot license in the tenant. There are two ways to get them.
 
 **By hand.** Download the four reports from the SharePoint admin center (table above) into the evidence folder. The two shared-items reports download as a ZIP file: unpack it and put the .csv file in the evidence folder.
 
@@ -183,7 +183,7 @@ Add `-MaesterReport` to also get Maester's own report for the run: an HTML page,
 
 ### If Security & Compliance does not connect
 
-On some PCs the Windows sign-in window for Security & Compliance never opens and the sign-in table shows `Security & Compliance  Failed  Unknown Status: Unexpected`. The script then tries once more through the browser by itself. If you connect by hand (`Connect-IPPSSession -DisableWAM`), run the script afterwards with `-SkipConnect`; it clears Maester's remembered session list first, so the new connection is seen.
+On some PCs the Windows sign-in window for Security & Compliance never opens and the sign-in table shows `Security & Compliance  Failed  Unknown Status: Unexpected`. The script then tries once more through the browser by itself. If you connect by hand (`Connect-IPPSSession -DisableWAM`), run the script afterward with `-SkipConnect`; it clears Maester's remembered session list first, so the new connection is seen.
 
 The end of the run and the top of `summary.md` name any service that did not connect, so a run with tests that could not run is not mistaken for a complete one.
 
@@ -219,7 +219,7 @@ cd ..
 
 ## Roles and consent for a read-only run
 
-**For the tenant's own administrator:** [docs/client-setup-guide.md](docs/client-setup-guide.md) is a step-by-step guide you can send to a client. It covers the assessment account, the approval of the sign-in permissions, the SharePoint app registration, an optional eligible Global Administrator assignment, and the clean-up afterwards.
+**For the tenant's own administrator:** [docs/client-setup-guide.md](docs/client-setup-guide.md) is a step-by-step guide you can send to a client. It covers the assessment account, the approval of the sign-in permissions, the SharePoint app registration, an optional eligible Global Administrator assignment, and the clean-up afterward.
 
 The assessment only reads. It can run as an account that holds reader roles instead of Global Administrator. This table says which Microsoft Entra role each part needs. "Per Microsoft" means the role's access is documented on the linked Microsoft page. On 2026-12-09 the Graph, Exchange Online and Purview parts ran in a test tenant as an account without Global Administrator and worked, except the Insider Risk check; the SharePoint and agent parts have not been run that way ([STATUS.md](STATUS.md)).
 
@@ -236,7 +236,7 @@ The assessment only reads. It can run as an account that holds reader roles inst
 | Copilot Studio agent checks (`-Service Dataverse`) | Power Platform Administrator | Not verified. The account must be able to read the agents in the Dataverse environment. |
 | Usage and readiness exports for the `Evidence` folder | Reports Reader or Global Reader | Downloaded by hand in the Microsoft 365 admin center. Reports show hidden user names unless that setting is changed. |
 
-**Consent, once per tenant, by someone else.** A reader account cannot approve the sign-in's permission request itself. Per Microsoft ([Grant tenant-wide admin consent](https://learn.microsoft.com/entra/identity/enterprise-apps/grant-admin-consent)), tenant-wide consent for delegated permissions needs Privileged Role Administrator, Cloud Application Administrator or Application Administrator (or Global Administrator). The simplest way: a Global Administrator runs the assessment's sign-in once and ticks "Consent on behalf of your organization". The same applies to the PnP PowerShell app registration used for SharePoint.
+**Consent, once per tenant, by someone else.** A reader account cannot approve the sign-in's permission request itself. Per Microsoft ([Grant tenant-wide admin consent](https://learn.microsoft.com/entra/identity/enterprise-apps/grant-admin-consent)), tenant-wide consent for delegated permissions needs Privileged Role Administrator, Cloud Application Administrator or Application Administrator (or Global Administrator). The simplest way: a Global Administrator runs the assessment's sign-in once and selects "Consent on behalf of your organization". The same applies to the PnP PowerShell app registration used for SharePoint.
 
 **Roles assigned as eligible in Privileged Identity Management** must be activated before the run, and the sign-in must happen after the activation: a session opened earlier does not carry the role.
 
@@ -249,7 +249,7 @@ Every pull request and every change on main runs `.github/workflows/validate-pac
 - a check has no guide (`Test.<ID>.md`);
 - a check ends as Error or returns no row when nothing is connected (the expected result is Investigate for every check);
 - a report with headings and no rows is not reported as Skipped;
-- the offline run `tests/OfflineRun.ps1` misses one of its expectations: it plays three made-up Contoso tenants (Copilot licensed, no Copilot licence, every read refused) through stand-ins for the Microsoft Graph commands and checks the results of the seven checks that read Graph themselves;
+- the offline run `tests/OfflineRun.ps1` misses one of its expectations: it plays three made-up Contoso tenants (Copilot licensed, no Copilot license, every read refused) through stand-ins for the Microsoft Graph commands and checks the results of the seven checks that read Graph themselves;
 - the run script with `-MaesterReport` and nothing connected does not write one result row per check and one HTML report;
 - a result file carries a full folder path under a user profile;
 - the PowerShell style check (PSScriptAnalyzer, errors and warnings, settings in `PSScriptAnalyzerSettings.psd1`) reports a finding.
@@ -264,6 +264,6 @@ The `Output` folder holds data from the tenant: user names, site addresses, poli
 
 **Folder paths in results are shortened.** Result text never shows a full path under a user profile, so a document made from a run does not show the Windows user name or folder layout of the PC it was run on. The evidence folder is written relative to the folder you ran from (`.\Evidence`), any other folder as its last part (`...\Evidence`), and paths quoted in error messages are cut the same way. The console still shows full paths, because that output stays on your PC.
 
-## Licence
+## License
 
 MIT. See [LICENSE](LICENSE).

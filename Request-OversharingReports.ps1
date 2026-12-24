@@ -41,7 +41,7 @@ counts at once; computing them is what the report does. What you can read straig
 What you need:
   - the SharePoint Administrator role; reports 3 and 4 also need the SharePoint Advanced Management
     Administrator role;
-  - SharePoint Advanced Management, or a Microsoft 365 Copilot licence in the tenant;
+  - SharePoint Advanced Management, or a Microsoft 365 Copilot license in the tenant;
   - the module Microsoft.Online.SharePoint.PowerShell, version 16.0.25409 or later (16.0.27215.12000 or
     later for reports 3 and 4). It is installed for the current user when missing.
 
