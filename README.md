@@ -10,6 +10,8 @@ Status: in development, and not yet run against a real tenant.
 | --- | --- |
 | `copilot-readiness/` | The pack: manifest, tests and helpers. Its [README](copilot-readiness/README.md) lists every test. |
 | `Invoke-CopilotReadinessAssessment.ps1` | Runs the pack and writes the results to an `Output` folder. |
+| `Export-CopilotReadinessWord.ps1` | Writes the three Word documents from a run's `results.json`. The run script calls it with `-WordReport`. |
+| `report/` | What the Word documents are built with: the layouts (`CopilotWord.ps1`) and a copy of the Word writer (`word-writer/`, never edited here). |
 
 The script sits outside the pack folder because a Maester pack may contain only function definitions.
 
@@ -161,7 +163,13 @@ Before you use the script:
 ### How the script signs in
 
 - **A new PowerShell 7 window for every run.** The sign-in libraries of the Graph, PnP, Azure, Exchange and Teams modules clash when they are loaded in the wrong order, and a window that has already loaded one of them stays that way.
-- **A fixed order:** Microsoft Graph first and alone, SharePoint Online second, then the other services. Each one opens its own sign-in. This order is what worked in real runs of the same sign-in code in another project on 2026-12-08; in this script it has not yet been run against a tenant.
+- **A fixed order:** Microsoft Graph first and alone, SharePoint Online second, then the other services. Each one opens its own sign-in.
+- **Two passes when SharePoint and Exchange are both asked for.** In a real run on 2026-12-23 (PnP.PowerShell 3.5.0, ExchangeOnlineManagement 3.11.1) SharePoint Online connected and Exchange Online then failed with "Method not found ... WithBroker": the two modules carry different copies of the same sign-in library and cannot both load in one window. So when `-Service` holds SharePointOnline together with ExchangeOnline, SecurityCompliance, Teams, Azure or Dataverse, the script:
+  1. runs the SharePoint checks first, in a PowerShell process of its own (**pass 1**: you sign in to Microsoft Graph and SharePoint);
+  2. runs everything else in the window you started (**pass 2**: you sign in to Microsoft Graph again, then the other services);
+  3. combines the rows: a check that could not run in pass 2 and did run in pass 1 is taken from pass 1.
+
+  You type one command and get one `results.json`, one set of Word documents and, with `-MaesterReport`, one combined report from Maester. Pass 1's own files stay in the subfolder `sharepoint-pass` of the run folder. `-SinglePass` turns this off and signs in to everything in one window. The combining is tested with made-up data; the two passes have **not yet been run against a tenant**.
 - **One account.** Sign in with the same account each time; the script warns when Graph, Azure and Exchange Online ended up with different accounts.
 - **"Method not found ..." during sign-in** means a module was loaded in the wrong order: close the window, open a new one, run again.
 - **"Need admin approval"** for an account that is not an administrator: see [Roles and consent](#roles-and-consent-for-a-read-only-run). With your own app registration for Microsoft Graph, pass `-GraphClientId` and `-TenantId`.
@@ -179,7 +187,42 @@ Add `-MaesterReport` to also get Maester's own report for the run: an HTML page,
 - To make Maester write its report, the script installs the pack from this copy into the folder you run from. That leaves two small files there, `maester-config.json` and `maester-packs.lock.json`, and a copy of the pack under `.maester` in your user profile. They hold the path of your copy and nothing about the tenant. A `maester-config.json` that is already there gets the pack added to it.
 - Nothing is sent to Maester: telemetry is turned off for the install and the run.
 - Maester's report and results file hold tenant data, like every other file of a run.
+- Maester records the name of the computer, the Windows user and full folder paths in its results, and packs the same data into the HTML page. The script removes them and writes Maester's files again, so the report can be handed on. If that step fails the script says so; do not hand the files on then.
+- With two passes (see "How the script signs in") the report is written once more with the rows of both passes, so it shows the whole assessment. Maester's short `-summary.md` file is removed in that case, because it would count one pass only; `summary.md` in the run folder has the combined counts.
 - Checked with made-up data and on GitHub's Windows runner with nothing connected. Not yet run against a tenant.
+
+### Word documents (optional)
+
+Add `-WordReport` to also get three Word documents in the run's output folder. It is off unless you give the switch.
+
+```powershell
+& "<path to>\Maester-Copilot-Assessment\Invoke-CopilotReadinessAssessment.ps1" -WordReport -PreparedFor 'Contoso'
+```
+
+| Document | For | What it holds |
+| --- | --- | --- |
+| `Copilot readiness - Executive summary.docx` | Decision makers | Counts per area, the top risks, what a person has to review, what the assessment could not see, next steps. No fix steps. |
+| `Copilot readiness - Technical action list.docx` | The IT team | Every check, area by area: ID, status, severity, what was found, links to Microsoft's documentation. Landscape. |
+| `Copilot readiness - Implementation plan.docx` | Whoever does the work | Each point that needs action or review: what was found, what to do, links, and empty fields for owner, effort, target date and notes. Then what is still needed to complete the assessment. |
+
+- The documents are built from the run's `results.json`. Nothing more is read from the tenant, and Microsoft Word is not needed to write them.
+- To make them again from an earlier run, for example with other branding, run the export by itself:
+
+  ```powershell
+  & "<path to>\Maester-Copilot-Assessment\Export-CopilotReadinessWord.ps1" -ResultsPath .\Output\<run folder>\results.json -PreparedFor 'Contoso'
+  ```
+
+  `-Audience Executive` (or `Technical`, `Implementation`) writes only the ones you name.
+- Cover and colors: `-BrandingFile` takes a JSON file with `PreparedBy`, `CoverImage` (a PNG or JPEG; a path beside the file is fine), `CoverImageWidthInches` and `AccentColor` (six hexadecimal digits). It is the same file the Secure Score documents use. `-PreparedBy` and `-PreparedFor` set the cover line.
+
+  ```json
+  { "PreparedBy": "Fabrikam Consulting", "CoverImage": "cover.png", "CoverImageWidthInches": 6.5, "AccentColor": "1F3864" }
+  ```
+- A cell shows the opening of a long result and says so when it is shortened or a table is left out; the complete text is in `results.csv`.
+- For a check that runs one of Maester's own tests, the implementation plan also prints that test's remediation steps when Maester's test folder is found beside the Maester module in use.
+- The documents hold tenant data, like every other file of a run.
+- The Word writer under `report/word-writer` is a copy from the Maester fork at https://github.com/l2g2h/maester-secure-score (MIT, Copyright (c) 2024 Maester Team). `report/word-writer/README.md` says how to update it; a test fails when the copy differs from its recorded source.
+- Checked with made-up Contoso data: the files pass an Office schema validator and render in LibreOffice. Not yet opened in Microsoft Word, and not yet built from a real run.
 
 ### If Security & Compliance does not connect
 
@@ -196,12 +239,15 @@ The end of the run and the top of `summary.md` name any service that did not con
 | `-EvidencePath` | Folder with the files exported from the admin centers. Default: `Evidence` in the current folder. |
 | `-FastSiteList` | Read the SharePoint site list without its detailed attributes. Quicker on a large tenant; label, activity and storage values may then be missing or wrong. Default: detailed. |
 | `-MaesterReport` | Also write Maester's own report (HTML, Markdown, results file) into `maester` inside the run folder. Off by default. |
+| `-WordReport` | Also write the three Word documents into the run folder. Off by default. |
+| `-BrandingFile`, `-PreparedBy`, `-PreparedFor` | For `-WordReport`: the branding file and the cover line. |
 | `-RequestOversharingReports` | Ask SharePoint for the oversharing reports and download the finished ones before the tests run. Needs `-SharePointAdminUrl`. Off by default. |
 | `-MaesterPath` | Path to Maester.psd1 or to a clone of Maester. |
 | `-TenantId` | Tenant to sign in to. |
 | `-GraphClientId` | Your own app registration for the Microsoft Graph sign-in. Optional; give `-TenantId` with it. |
 | `-SharePointClientId`, `-SharePointAdminUrl` | For the SharePoint sign-in. |
 | `-UseDeviceCode` | Sign in with a printed code and web address. Use it when no sign-in window appears and the sign-in times out. |
+| `-SinglePass` | Sign in to every service in one window, without the separate SharePoint pass. |
 | `-SkipConnect` | Use the connections the session already has. |
 | `-SkipInstall` | Report missing modules, install nothing. |
 | `-ExcludeManual` | Leave out the manual checks. |
@@ -252,6 +298,9 @@ Every pull request and every change on main runs `.github/workflows/validate-pac
 - the offline run `tests/OfflineRun.ps1` misses one of its expectations: it plays three made-up Contoso tenants (Copilot licensed, no Copilot license, every read refused) through stand-ins for the Microsoft Graph commands and checks the results of the seven checks that read Graph themselves;
 - the run script with `-MaesterReport` and nothing connected does not write one result row per check and one HTML report;
 - a result file carries a full folder path under a user profile;
+- `tests/WordReport.ps1` fails: a file of the Word writer copy differs from its recorded hash, or the three Word documents built from made-up Contoso results are not well-formed, miss expected text, lose the ">" of a click path, or name a folder under a user profile;
+- `tests/RunMerge.ps1` fails: the rows of two passes are not combined by the rule above;
+- the run script in two passes with `-MaesterReport` and `-WordReport` and nothing connected does not leave the SharePoint pass's results, one row per check and three Word documents, or Maester's files (the data packed inside the HTML page included) still name the computer, its user or a folder under a user profile;
 - the PowerShell style check (PSScriptAnalyzer, errors and warnings, settings in `PSScriptAnalyzerSettings.psd1`) reports a finding.
 
 It does not prove that a check reads a real tenant correctly; [STATUS.md](STATUS.md) says what has been proven.

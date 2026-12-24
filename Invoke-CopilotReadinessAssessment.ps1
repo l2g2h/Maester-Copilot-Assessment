@@ -52,6 +52,22 @@ folder you run from, which leaves two small files there, maester-config.json and
 and a copy of the pack under .maester in your user profile. Nothing is sent to Maester (telemetry is off
 for the install and the run).
 
+.PARAMETER WordReport
+Also writes three Word documents into the run's folder: "Copilot readiness - Executive summary.docx",
+"Copilot readiness - Technical action list.docx" and "Copilot readiness - Implementation plan.docx". They
+are built from this run's results.json by Export-CopilotReadinessWord.ps1; Microsoft Word is not needed to
+write them. Off by default. Run that script by itself to make them again from an earlier run.
+
+.PARAMETER BrandingFile
+For -WordReport: a JSON file with PreparedBy, CoverImage, CoverImageWidthInches and AccentColor, the same
+file the Secure Score documents use. Optional.
+
+.PARAMETER PreparedBy
+For -WordReport: who prepared the report, for the cover. Wins over the branding file.
+
+.PARAMETER PreparedFor
+For -WordReport: the organization the report is for, for the cover.
+
 .PARAMETER MaesterPath
 Path to Maester.psd1, or to a clone of Maester (its powershell\Maester.psd1 is used).
 
@@ -91,6 +107,12 @@ Leave out the manual checks (tag Manual).
 Show only the numbered steps and the result table. Without it the script also shows the detailed
 progress messages of Maester and of the sign-in, so a slow step can be seen to be working.
 
+.PARAMETER SinglePass
+Signs in to every service in this PowerShell window, as the script did before two passes existed. By default,
+when SharePoint Online is asked for together with Exchange Online, Security & Compliance, Teams, Azure or
+Dataverse, the script runs the SharePoint checks first in a PowerShell process of their own and combines the
+results, because the SharePoint and Exchange sign-in modules cannot always be loaded in the same window.
+
 .PARAMETER SkipInstall
 Do not install missing PowerShell modules; stop and say which are missing instead. Without it the
 script installs what the chosen services need from the PowerShell Gallery, for the current user:
@@ -119,6 +141,10 @@ param(
     [switch] $RequestOversharingReports,
     [switch] $FastSiteList,
     [switch] $MaesterReport,
+    [switch] $WordReport,
+    [string] $BrandingFile,
+    [string] $PreparedBy,
+    [string] $PreparedFor,
     [string] $MaesterPath,
     [string[]] $Service = @('Graph'),
     [string] $SharePointClientId,
@@ -129,13 +155,36 @@ param(
     [switch] $SkipConnect,
     [switch] $ExcludeManual,
     [switch] $Quiet,
-    [switch] $SkipInstall
+    [switch] $SkipInstall,
+    [switch] $SinglePass,
+    [Parameter(DontShow)] [switch] $SharePointPass,
+    [Parameter(DontShow)] [switch] $TwoPassTest
 )
 
 $ErrorActionPreference = 'Stop'
 $packPath = Join-Path $PSScriptRoot 'copilot-readiness'
 $detail = -not $Quiet
 $started = Get-Date
+. (Join-Path $PSScriptRoot 'report/CopilotRunMerge.ps1')
+
+# "-Service Graph,SharePointOnline" arrives as one text when the script is started with pwsh -File.
+$allServices = @('Graph', 'Azure', 'ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline', 'Dataverse')
+$Service = @($Service | ForEach-Object { "$_" -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+if ($Service -contains 'All') { $Service = $allServices }
+$Service = @($Service | Select-Object -Unique)
+$servicesAsked = $Service
+
+# The run's output folder is made first, so every part of the run can write into it.
+$runFolder = Join-Path $OutputPath (Get-Date -Format 'yyyyMMdd-HHmmss')
+$runFolder = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($runFolder)
+New-Item -ItemType Directory -Path $runFolder -Force | Out-Null
+
+# Two passes: SharePoint Online in a process of its own. PnP.PowerShell and the Exchange Online module carry
+# different copies of the same sign-in library; in one process, whichever loads second fails with "Method not
+# found" (seen 2026-12-23 with PnP.PowerShell 3.5.0 and ExchangeOnlineManagement 3.11.1).
+$clashing = @($Service | Where-Object { $_ -in 'ExchangeOnline', 'SecurityCompliance', 'Teams', 'Azure', 'Dataverse' })
+$twoPass = ($Service -contains 'SharePointOnline') -and $clashing.Count -gt 0 -and -not $SinglePass -and -not $SharePointPass -and (-not $SkipConnect -or $TwoPassTest)
+$sharePointPassFolder = Join-Path $runFolder 'sharepoint-pass'
 
 function Write-Step {
     # One line per stage, with the time since the start, so a slow stage is visible.
@@ -174,9 +223,37 @@ foreach ($name in $needed.Keys) {
         $missing.Add($name)
     }
 }
-if ($missing.Count -gt 0) {
+if ($missing.Count -gt 0 -and -not $TwoPassTest) {
     $commands = ($missing | ForEach-Object { "Install-Module $_ -Scope CurrentUser" }) -join '; '
     throw "Missing PowerShell modules: $($missing -join ', '). Install them and run again: $commands"
+}
+
+# ---- Pass 1 of 2: the SharePoint checks in their own PowerShell process ----
+$sharePointPassOk = $false
+if ($twoPass) {
+    Write-Host ''
+    Write-Host 'PASS 1 OF 2: SharePoint Online, in a PowerShell process of its own.' -ForegroundColor Cyan
+    Write-Host '         SharePoint and Exchange cannot always sign in inside the same window, so the SharePoint checks run'
+    Write-Host '         first and separately. You sign in to Microsoft Graph and SharePoint now, and again to Graph in pass 2.'
+    $childArguments = [System.Collections.Generic.List[string]]::new()
+    foreach ($value in '-NoProfile', '-File', $PSCommandPath, '-SharePointPass', '-Service', 'Graph,SharePointOnline', '-OutputPath', $sharePointPassFolder, '-EvidencePath', $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($EvidencePath)) { $childArguments.Add($value) }
+    foreach ($name in 'MaesterPath', 'SharePointClientId', 'SharePointAdminUrl', 'TenantId', 'GraphClientId') {
+        $value = Get-Variable -Name $name -ValueOnly
+        if ($value) { $childArguments.Add("-$name"); $childArguments.Add("$value") }
+    }
+    foreach ($name in 'FastSiteList', 'MaesterReport', 'UseDeviceCode', 'SkipConnect', 'ExcludeManual', 'Quiet', 'SkipInstall', 'TwoPassTest') {
+        if ((Get-Variable -Name $name -ValueOnly)) { $childArguments.Add("-$name") }
+    }
+    $powerShell = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+    try {
+        & $powerShell @childArguments
+        $sharePointPassOk = $LASTEXITCODE -eq 0
+    }
+    catch { Write-Host "         Pass 1 did not finish: $($_.Exception.Message)" -ForegroundColor Red }
+    if (-not $sharePointPassOk) { Write-Host '         Pass 1 (SharePoint) did not finish. The SharePoint checks will show Investigate. Its output above says why.' -ForegroundColor Yellow }
+    Write-Host ''
+    Write-Host "PASS 2 OF 2: $(@($Service | Where-Object { $_ -ne 'SharePointOnline' }) -join ', ')." -ForegroundColor Cyan
+    $Service = @($Service | Where-Object { $_ -ne 'SharePointOnline' })
 }
 
 # ---- Find and load Maester ----
@@ -209,8 +286,7 @@ if (-not $SkipConnect) {
     # Each service signs in on its own and in a fixed order. In real runs (2026-12-08) one call for all services
     # failed: Az.Accounts and PnP.PowerShell carry their own copies of the sign-in library Microsoft Graph uses,
     # and whichever module loads first wins.
-    $allServices = @('Graph', 'Azure', 'ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline', 'Dataverse')
-    $services = @(if ($Service -contains 'All') { $allServices } else { $Service | Select-Object -Unique })
+    $services = $Service
     $how = if ($UseDeviceCode) { 'a code and a web address are printed below; open the address in a browser and enter the code' } else { 'a sign-in window opens; look on the taskbar if you do not see it. If none appears and the sign-in times out, run again with -UseDeviceCode' }
     Write-Step "Step 3 of 5: signing in to $($services -join ', ') ($how)"
     Write-Host '         Each service opens its own sign-in. Use the same account every time.'
@@ -359,9 +435,6 @@ $localConfig = Join-Path (Get-Location) 'maester-config.json'
 if (Test-Path -LiteralPath $localConfig -PathType Leaf) { $runConfig += $localConfig }
 $runConfig += @{ GlobalSettings = @{ 'CopilotReadiness.EvidencePath' = $evidenceFolder; 'CopilotReadiness.FastSiteList' = [bool]$FastSiteList } }
 
-# The run's output folder is made now, so Maester's own report can be written inside it.
-$runFolder = Join-Path $OutputPath (Get-Date -Format 'yyyyMMdd-HHmmss')
-New-Item -ItemType Directory -Path $runFolder -Force | Out-Null
 
 if ($MaesterReport) {
     # Maester's report is written by Invoke-Maester, which loads a pack only when it is installed. So the pack is
@@ -428,6 +501,103 @@ $flat = foreach ($row in ($rows | Sort-Object Id)) {
     }
 }
 
+# ---- Combine with the SharePoint pass ----
+$takenFromSharePointPass = @()
+$maesterCombined = $false
+if ($twoPass -and $sharePointPassOk) {
+    $passResults = Get-ChildItem -LiteralPath $sharePointPassFolder -Filter 'results.json' -File -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $passResults) {
+        Write-Host '         Pass 1 (SharePoint) left no results file. The SharePoint checks show Investigate.' -ForegroundColor Yellow
+    }
+    else {
+        $merged = Merge-CopilotReadinessRow -Main @($flat) -Other @(Get-Content -LiteralPath $passResults.FullName -Raw | ConvertFrom-Json)
+        $flat = $merged.Row
+        $takenFromSharePointPass = @($merged.TakenId)
+        Write-Host "         Combined: $($takenFromSharePointPass.Count) check(s) taken from the SharePoint pass."
+        if ($takenFromSharePointPass.Count -eq 0) { Write-Host '         No SharePoint check ran in pass 1. Look at its sign-in table above for the reason.' -ForegroundColor Yellow }
+
+        # One combined report from Maester too: the rows of pass 1 go into this pass's results, then Maester writes its files again.
+        if ($MaesterReport -and $maesterResult -and $takenFromSharePointPass.Count -gt 0) {
+            try {
+                $passMaester = Get-ChildItem -LiteralPath $passResults.DirectoryName -Filter 'TestResults-*.json' -File -Recurse | Where-Object { $_.Name -notmatch 'affected' } | Select-Object -First 1
+                $passTests = @{}
+                foreach ($test in @((Get-Content -LiteralPath $passMaester.FullName -Raw | ConvertFrom-Json).Tests)) { $passTests["$($test.Id)"] = $test }
+                $position = 0
+                $maesterResult.Tests = @(foreach ($test in $maesterResult.Tests) {
+                    $position++
+                    $chosen = if ("$($test.Id)" -in $takenFromSharePointPass -and $passTests.ContainsKey("$($test.Id)")) { $passTests["$($test.Id)"] } else { $test }
+                    if ($chosen.PSObject.Properties['Index']) { $chosen.Index = $position }
+                    $chosen
+                })
+                foreach ($word in 'Passed', 'Failed', 'Investigate', 'Skipped', 'Error', 'NotRun') {
+                    if ($maesterResult.PSObject.Properties["${word}Count"]) { $maesterResult."${word}Count" = @($maesterResult.Tests | Where-Object { "$($_.Result)" -eq $word }).Count }
+                }
+                if ($maesterResult.PSObject.Properties['Result']) { $maesterResult.Result = if (@($maesterResult.Tests | Where-Object { "$($_.Result)" -in 'Failed', 'Error' }).Count -gt 0) { 'Failed' } else { 'Passed' } }
+                $maesterCombined = $true
+            }
+            catch { Write-Host "         Maester's own report could not be combined and shows pass 2 only: $($_.Exception.Message)" -ForegroundColor Yellow }
+        }
+    }
+}
+
+# ---- Maester's own files: no PC name, no user name, no folder under a user profile ----
+# Maester records the computer, the Windows user and full paths in its results (and packs them into the HTML
+# page). A report that goes to a client must not carry them, so they are removed and the files written again.
+function Hide-ResultLocalDetail {
+    param($Node, [int] $Depth = 0)
+    if ($null -eq $Node -or $Depth -gt 6 -or $Node -is [string] -or $Node -is [valuetype] -or $Node -is [scriptblock]) { return }
+    if ($Node -is [System.Collections.IDictionary]) {
+        foreach ($key in @($Node.Keys)) {
+            if ($Node[$key] -is [string]) { $Node[$key] = Hide-LocalPath $Node[$key] } else { Hide-ResultLocalDetail -Node $Node[$key] -Depth ($Depth + 1) }
+        }
+        return
+    }
+    if ($Node -is [System.Collections.IEnumerable]) {
+        foreach ($entry in $Node) { Hide-ResultLocalDetail -Node $entry -Depth ($Depth + 1) }
+        return
+    }
+    if ($Node -isnot [System.Management.Automation.PSCustomObject] -and "$($Node.GetType().FullName)" -notmatch '^Maester') { return }
+    foreach ($property in $Node.PSObject.Properties) {
+        if (-not $property.IsSettable) { continue }
+        $value = $property.Value
+        if ($value -is [string]) {
+            $clean = Hide-LocalPath $value
+            if ($clean -ne $value) { $property.Value = $clean }
+        }
+        else { Hide-ResultLocalDetail -Node $value -Depth ($Depth + 1) }
+    }
+}
+if ($MaesterReport -and $maesterResult) {
+    try {
+        Hide-ResultLocalDetail -Node $maesterResult
+        $systemInfo = if ($maesterResult.PSObject.Properties['SystemInfo']) { $maesterResult.SystemInfo } else { $null }
+        foreach ($name in 'UserName', 'MachineName', 'UserDomain') {
+            if ($null -eq $systemInfo) { break }
+            if ($systemInfo -is [System.Collections.IDictionary]) { if ($systemInfo.Contains($name)) { $systemInfo[$name] = '' } }
+            elseif ($systemInfo.PSObject.Properties[$name]) { $systemInfo.$name = '' }
+        }
+        $htmlFile = Get-ChildItem -LiteralPath $maesterFolder -Filter 'TestResults-*.html' -File | Select-Object -First 1
+        $jsonFile = Get-ChildItem -LiteralPath $maesterFolder -Filter 'TestResults-*.json' -File | Where-Object { $_.Name -notmatch 'affected' } | Select-Object -First 1
+        $markdownFile = Get-ChildItem -LiteralPath $maesterFolder -Filter 'TestResults-*.md' -File | Where-Object { $_.Name -notmatch 'summary' } | Select-Object -First 1
+        if ($htmlFile) { Get-MtHtmlReport -MaesterResults $maesterResult | Out-File -LiteralPath $htmlFile.FullName -Encoding UTF8 }
+        if ($jsonFile) { $maesterResult | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue | Out-File -LiteralPath $jsonFile.FullName -Encoding UTF8 }
+        if ($markdownFile) {
+            # Maester does not export its Markdown writer, so it is called inside the module. When that fails the file
+            # it already wrote is kept and only cleaned.
+            $markdown = ''
+            try { $markdown = (& $maester { param($results) Get-MtMarkdownReport -MaesterResults $results } $maesterResult | Out-String).TrimEnd() } catch { $markdown = '' }
+            if (-not $markdown) { $markdown = (Get-Content -LiteralPath $markdownFile.FullName -Raw) }
+            Hide-LocalPath $markdown | Out-File -LiteralPath $markdownFile.FullName -Encoding UTF8
+        }
+        if ($maesterCombined) {
+            # Maester's short summary file counts pass 2 only and cannot be written again from here; summary.md in the run folder has the combined counts.
+            Get-ChildItem -LiteralPath $maesterFolder -Filter 'TestResults-*-summary.md' -File | Remove-Item -Force -ErrorAction SilentlyContinue
+            Write-Host "         Maester's own report now holds both passes: $maesterFolder"
+        }
+    }
+    catch { Write-Host "         Maester's own report could not be written again: $($_.Exception.Message) It may show one pass only and may name this PC and user; do not hand it on as it is." -ForegroundColor Yellow }
+}
+
 # ---- Write the results ----
 Write-Step 'Step 5 of 5: writing the results'
 $flat | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $runFolder 'results.json') -Encoding utf8
@@ -437,7 +607,7 @@ $counts = $flat | Group-Object Result | Sort-Object Name
 $lines = [System.Collections.Generic.List[string]]::new()
 $lines.Add('# Microsoft 365 Copilot readiness: run summary')
 $lines.Add('')
-$lines.Add("Run: $(Get-Date -Format 'yyyy-MM-dd HH:mm'). Maester $($maester.Version). Services asked for: $($Service -join ', ').")
+$lines.Add("Run: $(Get-Date -Format 'yyyy-MM-dd HH:mm'). Maester $($maester.Version). Services asked for: $($servicesAsked -join ', ').$(if ($twoPass) { ' SharePoint Online ran as a separate pass.' })")
 $lines.Add('')
 $lines.Add("Evidence folder: $($evidenceFiles.Count) .csv file(s) found.")
 if ($notConnected.Count -gt 0) {
@@ -455,6 +625,20 @@ foreach ($area in ($flat | Group-Object Area | Sort-Object { ($_.Group | Select-
     foreach ($item in $area.Group) { $lines.Add("| $($item.Id) | $($item.Result) | $($item.Title) |") }
 }
 $lines | Set-Content -LiteralPath (Join-Path $runFolder 'summary.md') -Encoding utf8
+
+# ---- The Word documents, when asked for ----
+if ($WordReport -and -not $SharePointPass) {
+    Write-Host '         Writing the Word documents'
+    # Maester's own tests, so the implementation plan can print the steps of a test a check points to.
+    $maesterTests = @((Join-Path $maester.ModuleBase 'builtin-pester'), (Join-Path $maester.ModuleBase '../tests')) | Where-Object { Test-Path -LiteralPath $_ -PathType Container } | Select-Object -First 1
+    $word = @{ ResultsPath = (Join-Path $runFolder 'results.json'); OutputFolder = $runFolder; Quiet = [bool]$Quiet }
+    if ($maesterTests) { $word.MaesterTestsPath = "$maesterTests" }
+    if ($BrandingFile) { $word.BrandingFile = $BrandingFile }
+    if ($PreparedBy) { $word.PreparedBy = $PreparedBy }
+    if ($PreparedFor) { $word.PreparedFor = $PreparedFor }
+    try { & (Join-Path $PSScriptRoot 'Export-CopilotReadinessWord.ps1') @word }
+    catch { Write-Host "         The Word documents could not be written: $($_.Exception.Message)" -ForegroundColor Red }
+}
 
 $flat | Format-Table Id, Result, Title -AutoSize | Out-Host
 Write-Host (($counts | ForEach-Object { "$($_.Name): $($_.Count)" }) -join ' | ')
