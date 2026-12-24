@@ -18,26 +18,26 @@ function Assert-That {
     param([bool] $Condition, [string] $Message)
     if ($Condition) { Write-Host "  ok    $Message" } else { Write-Host "  FAIL  $Message" -ForegroundColor Red; $failures.Add($Message) }
 }
-function New-Row {
+function Get-SampleRow {
     param([string] $Id, [string] $Result, [string] $Detail)
     [pscustomobject]@{ Id = $Id; Result = $Result; Detail = $Detail }
 }
 
 $couldNotRun = 'To verify: this test could not run. Not connected to SharePoint Online.'
 $main = @(
-    (New-Row 'MP.COPILOT.2001' 'Failed' 'No policy requires multifactor authentication.'),
-    (New-Row 'MP.COPILOT.4008' 'Investigate' $couldNotRun),
-    (New-Row 'MP.COPILOT.4009' 'Investigate' $couldNotRun),
-    (New-Row 'MP.COPILOT.4021' 'Passed' 'The audit log is on.'),
-    (New-Row 'MP.COPILOT.1002' 'Investigate' 'To verify: this test reads the usage report and did not find it.')
+    (Get-SampleRow 'MP.COPILOT.2001' 'Failed' 'No policy requires multifactor authentication.'),
+    (Get-SampleRow 'MP.COPILOT.4008' 'Investigate' $couldNotRun),
+    (Get-SampleRow 'MP.COPILOT.4009' 'Investigate' $couldNotRun),
+    (Get-SampleRow 'MP.COPILOT.4021' 'Passed' 'The audit log is on.'),
+    (Get-SampleRow 'MP.COPILOT.1002' 'Investigate' 'To verify: this test reads the usage report and did not find it.')
 )
 $other = @(
-    (New-Row 'MP.COPILOT.2001' 'Passed' 'A different answer that must not win.'),
-    (New-Row 'MP.COPILOT.4008' 'Failed' 'External sharing is set to Anyone.'),
-    (New-Row 'MP.COPILOT.4009' 'Investigate' $couldNotRun),
-    (New-Row 'MP.COPILOT.4021' 'Investigate' 'To verify: this test could not run. Not connected to Exchange Online.'),
-    (New-Row 'MP.COPILOT.1002' 'Passed' 'A different answer that must not win.'),
-    (New-Row 'MP.COPILOT.9999' 'Passed' 'A check the main pass does not have.')
+    (Get-SampleRow 'MP.COPILOT.2001' 'Passed' 'A different answer that must not win.'),
+    (Get-SampleRow 'MP.COPILOT.4008' 'Failed' 'External sharing is set to Anyone.'),
+    (Get-SampleRow 'MP.COPILOT.4009' 'Investigate' $couldNotRun),
+    (Get-SampleRow 'MP.COPILOT.4021' 'Investigate' 'To verify: this test could not run. Not connected to Exchange Online.'),
+    (Get-SampleRow 'MP.COPILOT.1002' 'Passed' 'A different answer that must not win.'),
+    (Get-SampleRow 'MP.COPILOT.9999' 'Passed' 'A check the main pass does not have.')
 )
 $merged = Merge-CopilotReadinessRow -Main $main -Other $other
 $byId = @{}
@@ -50,7 +50,7 @@ Assert-That ($byId['MP.COPILOT.2001'].Result -eq 'Failed') 'a check that ran in 
 Assert-That ($byId['MP.COPILOT.4021'].Result -eq 'Passed') 'a check that ran only in the main pass is kept'
 Assert-That ($byId['MP.COPILOT.1002'].Detail -match '^To verify: this test reads') 'a missing export is not a could-not-run row and is kept'
 Assert-That (($merged.TakenId -join ',') -eq 'MP.COPILOT.4008') 'the IDs taken from the other pass are reported'
-Assert-That (-not (Test-CopilotReadinessRowRan -Row (New-Row 'X' 'Skipped' ''))) 'a skipped row did not run'
+Assert-That (-not (Test-CopilotReadinessRowRan -Row (Get-SampleRow 'X' 'Skipped' ''))) 'a skipped row did not run'
 $empty = Merge-CopilotReadinessRow -Main $main -Other @()
 Assert-That ($empty.Row.Count -eq 5 -and $empty.TakenId.Count -eq 0) 'an empty other pass changes nothing'
 
