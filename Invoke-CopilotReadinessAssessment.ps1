@@ -581,8 +581,19 @@ if ($MaesterReport -and $maesterResult) {
         $markdownFile = Get-ChildItem -LiteralPath $maesterFolder -Filter 'TestResults-*.md' -File | Where-Object { $_.Name -notmatch 'summary' } | Select-Object -First 1
         if ($htmlFile) { Get-MtHtmlReport -MaesterResults $maesterResult | Out-File -LiteralPath $htmlFile.FullName -Encoding UTF8 }
         if ($jsonFile) { $maesterResult | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue | Out-File -LiteralPath $jsonFile.FullName -Encoding UTF8 }
-        if ($markdownFile -and (Get-Command -Name Get-MtMarkdownReport -ErrorAction SilentlyContinue)) { Get-MtMarkdownReport -MaesterResults $maesterResult | Out-File -LiteralPath $markdownFile.FullName -Encoding UTF8 }
-        if ($maesterCombined) { Write-Host "         Maester's own report now holds both passes: $maesterFolder" }
+        if ($markdownFile) {
+            # Maester does not export its Markdown writer, so it is called inside the module. When that fails the file
+            # it already wrote is kept and only cleaned.
+            $markdown = ''
+            try { $markdown = (& $maester { param($results) Get-MtMarkdownReport -MaesterResults $results } $maesterResult | Out-String).TrimEnd() } catch { $markdown = '' }
+            if (-not $markdown) { $markdown = (Get-Content -LiteralPath $markdownFile.FullName -Raw) }
+            Hide-LocalPath $markdown | Out-File -LiteralPath $markdownFile.FullName -Encoding UTF8
+        }
+        if ($maesterCombined) {
+            # Maester's short summary file counts pass 2 only and cannot be written again from here; summary.md in the run folder has the combined counts.
+            Get-ChildItem -LiteralPath $maesterFolder -Filter 'TestResults-*-summary.md' -File | Remove-Item -Force -ErrorAction SilentlyContinue
+            Write-Host "         Maester's own report now holds both passes: $maesterFolder"
+        }
     }
     catch { Write-Host "         Maester's own report could not be written again: $($_.Exception.Message) It may show one pass only and may name this PC and user; do not hand it on as it is." -ForegroundColor Yellow }
 }

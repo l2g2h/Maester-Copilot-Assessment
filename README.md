@@ -188,7 +188,7 @@ Add `-MaesterReport` to also get Maester's own report for the run: an HTML page,
 - Nothing is sent to Maester: telemetry is turned off for the install and the run.
 - Maester's report and results file hold tenant data, like every other file of a run.
 - Maester records the name of the computer, the Windows user and full folder paths in its results, and packs the same data into the HTML page. The script removes them and writes Maester's files again, so the report can be handed on. If that step fails the script says so; do not hand the files on then.
-- With two passes (see "How the script signs in") the report is written once more with the rows of both passes, so it shows the whole assessment.
+- With two passes (see "How the script signs in") the report is written once more with the rows of both passes, so it shows the whole assessment. Maester's short `-summary.md` file is removed in that case, because it would count one pass only; `summary.md` in the run folder has the combined counts.
 - Checked with made-up data and on GitHub's Windows runner with nothing connected. Not yet run against a tenant.
 
 ### Word documents (optional)
