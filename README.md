@@ -163,7 +163,13 @@ Before you use the script:
 ### How the script signs in
 
 - **A new PowerShell 7 window for every run.** The sign-in libraries of the Graph, PnP, Azure, Exchange and Teams modules clash when they are loaded in the wrong order, and a window that has already loaded one of them stays that way.
-- **A fixed order:** Microsoft Graph first and alone, SharePoint Online second, then the other services. Each one opens its own sign-in. This order is what worked in real runs of the same sign-in code in another project on 2026-12-08; in this script it has not yet been run against a tenant.
+- **A fixed order:** Microsoft Graph first and alone, SharePoint Online second, then the other services. Each one opens its own sign-in.
+- **Two passes when SharePoint and Exchange are both asked for.** In a real run on 2026-12-23 (PnP.PowerShell 3.5.0, ExchangeOnlineManagement 3.11.1) SharePoint Online connected and Exchange Online then failed with "Method not found ... WithBroker": the two modules carry different copies of the same sign-in library and cannot both load in one window. So when `-Service` holds SharePointOnline together with ExchangeOnline, SecurityCompliance, Teams, Azure or Dataverse, the script:
+  1. runs the SharePoint checks first, in a PowerShell process of its own (**pass 1**: you sign in to Microsoft Graph and SharePoint);
+  2. runs everything else in the window you started (**pass 2**: you sign in to Microsoft Graph again, then the other services);
+  3. combines the rows: a check that could not run in pass 2 and did run in pass 1 is taken from pass 1.
+
+  You type one command and get one `results.json`, one set of Word documents and, with `-MaesterReport`, one combined report from Maester. Pass 1's own files stay in the subfolder `sharepoint-pass` of the run folder. `-SinglePass` turns this off and signs in to everything in one window. The combining is tested with made-up data; the two passes have **not yet been run against a tenant**.
 - **One account.** Sign in with the same account each time; the script warns when Graph, Azure and Exchange Online ended up with different accounts.
 - **"Method not found ..." during sign-in** means a module was loaded in the wrong order: close the window, open a new one, run again.
 - **"Need admin approval"** for an account that is not an administrator: see [Roles and consent](#roles-and-consent-for-a-read-only-run). With your own app registration for Microsoft Graph, pass `-GraphClientId` and `-TenantId`.
@@ -181,6 +187,8 @@ Add `-MaesterReport` to also get Maester's own report for the run: an HTML page,
 - To make Maester write its report, the script installs the pack from this copy into the folder you run from. That leaves two small files there, `maester-config.json` and `maester-packs.lock.json`, and a copy of the pack under `.maester` in your user profile. They hold the path of your copy and nothing about the tenant. A `maester-config.json` that is already there gets the pack added to it.
 - Nothing is sent to Maester: telemetry is turned off for the install and the run.
 - Maester's report and results file hold tenant data, like every other file of a run.
+- Maester records the name of the computer, the Windows user and full folder paths in its results, and packs the same data into the HTML page. The script removes them and writes Maester's files again, so the report can be handed on. If that step fails the script says so; do not hand the files on then.
+- With two passes (see "How the script signs in") the report is written once more with the rows of both passes, so it shows the whole assessment.
 - Checked with made-up data and on GitHub's Windows runner with nothing connected. Not yet run against a tenant.
 
 ### Word documents (optional)
@@ -239,6 +247,7 @@ The end of the run and the top of `summary.md` name any service that did not con
 | `-GraphClientId` | Your own app registration for the Microsoft Graph sign-in. Optional; give `-TenantId` with it. |
 | `-SharePointClientId`, `-SharePointAdminUrl` | For the SharePoint sign-in. |
 | `-UseDeviceCode` | Sign in with a printed code and web address. Use it when no sign-in window appears and the sign-in times out. |
+| `-SinglePass` | Sign in to every service in one window, without the separate SharePoint pass. |
 | `-SkipConnect` | Use the connections the session already has. |
 | `-SkipInstall` | Report missing modules, install nothing. |
 | `-ExcludeManual` | Leave out the manual checks. |
@@ -290,6 +299,8 @@ Every pull request and every change on main runs `.github/workflows/validate-pac
 - the run script with `-MaesterReport` and nothing connected does not write one result row per check and one HTML report;
 - a result file carries a full folder path under a user profile;
 - `tests/WordReport.ps1` fails: a file of the Word writer copy differs from its recorded hash, or the three Word documents built from made-up Contoso results are not well-formed, miss expected text, lose the ">" of a click path, or name a folder under a user profile;
+- `tests/RunMerge.ps1` fails: the rows of two passes are not combined by the rule above;
+- the run script in two passes with `-MaesterReport` and `-WordReport` and nothing connected does not leave the SharePoint pass's results, one row per check and three Word documents, or Maester's files (the data packed inside the HTML page included) still name the computer, its user or a folder under a user profile;
 - the PowerShell style check (PSScriptAnalyzer, errors and warnings, settings in `PSScriptAnalyzerSettings.psd1`) reports a finding.
 
 It does not prove that a check reads a real tenant correctly; [STATUS.md](STATUS.md) says what has been proven.

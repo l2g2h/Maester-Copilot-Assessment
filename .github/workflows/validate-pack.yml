@@ -117,6 +117,48 @@ jobs:
           "Maester report files: $((Get-ChildItem (Join-Path $run.FullName 'maester')).Name -join ', ')"
           if ($html.Count -ne 1) { throw "Expected one HTML report from Maester, found $($html.Count)." }
 
+      - name: Combining two passes
+        shell: pwsh
+        run: ./tests/RunMerge.ps1
+
+      - name: Run script in two passes with -MaesterReport and -WordReport, nothing connected
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'two-pass-run') -Force
+          $script = Join-Path $env:GITHUB_WORKSPACE 'Invoke-CopilotReadinessAssessment.ps1'
+          Set-Location $work
+          & $script -MaesterPath "$env:RUNNER_TEMP\maester" -SkipConnect -SkipInstall -Quiet -MaesterReport -WordReport -TwoPassTest -Service Graph,SharePointOnline,ExchangeOnline -EvidencePath (Join-Path $HOME 'no-such-evidence')
+          $run = Get-ChildItem ./Output -Directory | Sort-Object Name | Select-Object -Last 1
+          $pass = @(Get-ChildItem (Join-Path $run.FullName 'sharepoint-pass') -Filter 'results.json' -File -Recurse)
+          if ($pass.Count -ne 1) { throw "Expected one results.json from the SharePoint pass, found $($pass.Count)." }
+          "SharePoint pass results: $($pass[0].FullName.Substring($run.FullName.Length))"
+          $rows = @(Get-Content (Join-Path $run.FullName 'results.json') -Raw | ConvertFrom-Json)
+          $tests = @(Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE 'copilot-readiness/tests') -Filter 'Test.*.ps1')
+          if ($rows.Count -ne $tests.Count) { throw "Expected $($tests.Count) rows in results.json, got $($rows.Count)." }
+          $documents = @(Get-ChildItem $run.FullName -Filter 'Copilot readiness - *.docx')
+          if ($documents.Count -ne 3) { throw "Expected three Word documents, found $($documents.Count)." }
+          # Maester's own files must not name this computer, its user or a folder under a user profile
+          # (the runner's own is C:\Users\runneradmin\...). The HTML page packs its data, so it is unpacked first.
+          $maester = Join-Path $run.FullName 'maester'
+          $json = Get-ChildItem $maester -Filter 'TestResults-*.json' | Where-Object { $_.Name -notmatch 'affected' } | Select-Object -First 1
+          $results = Get-Content $json.FullName -Raw | ConvertFrom-Json
+          foreach ($name in 'UserName', 'MachineName', 'UserDomain') { if ("$($results.SystemInfo.$name)") { throw "Maester's results file still holds SystemInfo.$name." } }
+          $texts = [ordered]@{}
+          foreach ($file in Get-ChildItem $maester -File) { $texts[$file.Name] = Get-Content $file.FullName -Raw }
+          $html = Get-ChildItem $maester -Filter '*.html' | Select-Object -First 1
+          $packed = [regex]::Matches($texts[$html.Name], '[A-Za-z0-9+/=]{20000,}') | Sort-Object Length -Descending | Select-Object -First 1
+          if (-not $packed) { throw "The data inside Maester's HTML page was not found." }
+          $stream = [System.IO.Compression.GZipStream]::new([System.IO.MemoryStream]::new([Convert]::FromBase64String($packed.Value)), [System.IO.Compression.CompressionMode]::Decompress)
+          $reader = [System.IO.StreamReader]::new($stream)
+          $texts['the data inside the HTML page'] = $reader.ReadToEnd()
+          $reader.Dispose()
+          foreach ($name in $texts.Keys) {
+              if ($texts[$name] -match '[A-Za-z]:\\+Users\\+[^\\.]') { throw "$name carries a full local path." }
+              if ($texts[$name] -match [regex]::Escape($env:COMPUTERNAME)) { throw "$name names this computer." }
+          }
+          "Maester's files name no computer, no user and no folder under a user profile."
+
       - name: PowerShell style check (PSScriptAnalyzer)
         shell: pwsh
         run: |
