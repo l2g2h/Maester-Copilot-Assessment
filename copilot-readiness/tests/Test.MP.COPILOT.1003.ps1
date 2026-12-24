@@ -1,11 +1,11 @@
 ﻿function Test-CopilotReadinessCandidate {
     <#
     .SYNOPSIS
-    Counts the users without a Copilot licence that Microsoft's readiness report suggests as candidates. For information.
+    Counts the users without a Copilot license that Microsoft's readiness report suggests as candidates. For information.
     #>
     [MaesterTest(
         Id = 'MP.COPILOT.1003',
-        Title = 'Users Microsoft suggests as candidates for a Copilot licence.',
+        Title = 'Users Microsoft suggests as candidates for a Copilot license.',
         Product = 'Microsoft 365 Copilot',
         Feature = 'Licensing',
         Area = 'Licensing and prerequisites',
@@ -30,7 +30,7 @@
         $unlicensed = @($rows | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Pattern '^hascopilotlicen[sc]e(been)?assigned$' -As Flag) -eq $false })
         $candidates = @($unlicensed | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Suggested candidate for Copilot' -As Flag) -eq $true })
 
-        $text = "For information. Microsoft's readiness report suggests $($candidates.Count) of $($unlicensed.Count) users without a Copilot licence as candidates for one."
+        $text = "For information. Microsoft's readiness report suggests $($candidates.Count) of $($unlicensed.Count) users without a Copilot license as candidates for one."
         $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
         if ($evidence.Note) { $text += " $($evidence.Note)" }
         Add-MtTestResultDetail -Result $text

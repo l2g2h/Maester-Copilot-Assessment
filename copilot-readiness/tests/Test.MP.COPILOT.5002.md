@@ -1,4 +1,4 @@
-The Copilot settings page in the Microsoft 365 admin center holds the tenant-wide choices for Copilot: who sees Copilot Chat pinned, whether answers may use web search, and how agents may reach data. Defaults are not always what an organisation would choose, so each setting should be a decision someone made.
+The Copilot settings page in the Microsoft 365 admin center holds the tenant-wide choices for Copilot: who sees Copilot Chat pinned, whether answers may use web search, and how agents may reach data. Defaults are not always what an organization would choose, so each setting should be a decision someone made.
 
 This is a manual check. It always gives an **Investigate** result with the places to look, because this pack cannot read these settings. It carries the tag `Manual`; run with `-ExcludeTag Manual` to leave manual checks out.
 

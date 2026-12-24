@@ -2,7 +2,7 @@ Copilot in the Microsoft 365 desktop apps needs an update channel that receives 
 
 It is a second view beside MP.COPILOT.3001, which counts licensed users from the readiness report. This one counts devices and covers only devices the inventory knows. Since July 2026 Microsoft gives devices on Semi-Annual Enterprise Channel the Monthly Enterprise Channel updates, and states that some tools may still show them as Semi-Annual Enterprise Channel; such devices are counted here as not eligible, so read the channel table before acting.
 
-This test reads a file exported from a Microsoft admin center. Put the export in the evidence folder (`Evidence` in the folder you run from, or the folder given with `-EvidencePath`); the file is recognised by its column headings, so its name does not matter. Without the file the result is **Investigate**, with the steps to export it. It carries the tag `Evidence`.
+This test reads a file exported from a Microsoft admin center. Put the export in the evidence folder (`Evidence` in the folder you run from, or the folder given with `-EvidencePath`); the file is recognized by its column headings, so its name does not matter. Without the file the result is **Investigate**, with the steps to export it. It carries the tag `Evidence`.
 
 Export: **Microsoft 365 Apps admin center** (https://config.office.com) > **Inventory** > **Show all devices** > **Export**.
 

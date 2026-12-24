@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Handles headings in double quotes, commas inside quoted headings and a byte order mark at the start
-    of the row. Used to recognise an export without reading the whole file.
+    of the row. Used to recognize an export without reading the whole file.
 
     .EXAMPLE
     Get-CopilotReadinessCsvHeading -Line 'User Principal Name,"Last activity date (UTC)"'

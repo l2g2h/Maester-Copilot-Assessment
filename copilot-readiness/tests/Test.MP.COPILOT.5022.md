@@ -1,4 +1,4 @@
-An agent that uses generative orchestration without instructions of its own relies on the model's default behaviour, which makes off-topic answers, prompt injection and unplanned tool use more likely.
+An agent that uses generative orchestration without instructions of its own relies on the model's default behavior, which makes off-topic answers, prompt injection and unplanned tool use more likely.
 
 This pack does not check this itself. It runs Maester's own test **MT.1121** and shows that test's result here, so the Copilot readiness results are complete in one place. MT.1121 covers agents built in **Copilot Studio**; it reads them from Dataverse.
 

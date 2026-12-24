@@ -32,7 +32,7 @@
         $regular = @($active | Where-Object { (Get-CopilotReadinessEvidenceValue -Row $_ -Name 'Active usage days' -As Number) -ge $RegularDays }).Count
 
         $text = "For information. $($active.Count) of the $($rows.Count) users in the Copilot Chat report submitted prompts in the report period, $prompts prompts in all. $regular of them were active on $RegularDays or more days."
-        $text += " People who already use Copilot Chat regularly are natural candidates for a Microsoft 365 Copilot licence."
+        $text += " People who already use Copilot Chat regularly are natural candidates for a Microsoft 365 Copilot license."
         $text += "`n`nSource: $($evidence.File), $($rows.Count) rows."
         if ($evidence.Note) { $text += " $($evidence.Note)" }
         Add-MtTestResultDetail -Result $text

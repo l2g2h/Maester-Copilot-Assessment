@@ -1,11 +1,11 @@
-﻿function Test-CopilotReadinessUnusedLicence {
+﻿function Test-CopilotReadinessUnusedLicense {
     <#
     .SYNOPSIS
     Few Copilot licensed users show no Copilot activity at all in the usage report.
     #>
     [MaesterTest(
         Id = 'MP.COPILOT.1002',
-        Title = 'Copilot licences are in use.',
+        Title = 'Copilot licenses are in use.',
         Product = 'Microsoft 365 Copilot',
         Feature = 'Licensing',
         Area = 'Licensing and prerequisites',

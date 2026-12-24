@@ -2,7 +2,7 @@
 
 This page says, for every check and script in this repository, how far it has been tested. It is kept current with every change. "Offline" means the check was run with made-up Contoso data on a development machine; it does not mean the check has seen a real tenant or a real exported file.
 
-Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.8.0, 61 checks.
+Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.8.1, 61 checks. Version 0.8.1 (2026-12-24) changed spelling to American English throughout; no check logic changed.
 
 ## Summary
 
@@ -15,8 +15,8 @@ Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.8.0, 61 checks.
 
 - **Checked automatically on every pull request:** every script parses, `Test-MtPack` accepts the pack, every check has a guide, every check returns Investigate with nothing connected, and an empty report gives Skipped. No tenant is involved.
 
-- **Ran in a real tenant:** 12 checks, in a test tenant that has no Microsoft 365 Copilot licence, signed in as Global Administrator, on 2026-12-04. Two more (MP.COPILOT.1001 and 2009) ran there and correctly found no Copilot licence to measure, so their own logic is still unproven. Since then their connection handling has changed (a missing connection now gives Investigate), and that change has only been tested offline.
-- **Never ran in a tenant:** every check that needs Security & Compliance or SharePoint Online, every check that needs a Copilot licence to have something to measure, every check that reads an exported file, and the ten agent checks.
+- **Ran in a real tenant:** 12 checks, in a test tenant that has no Microsoft 365 Copilot license, signed in as Global Administrator, on 2026-12-04. Two more (MP.COPILOT.1001 and 2009) ran there and correctly found no Copilot license to measure, so their own logic is still unproven. Since then their connection handling has changed (a missing connection now gives Investigate), and that change has only been tested offline.
+- **Never ran in a tenant:** every check that needs Security & Compliance or SharePoint Online, every check that needs a Copilot license to have something to measure, every check that reads an exported file, and the ten agent checks.
 - **Scripts:** `Invoke-CopilotReadinessAssessment.ps1` ran end to end on a Windows PC with Graph and Exchange Online; its automatic module install worked there. `Request-OversharingReports.ps1` has never run against a tenant; its decisions were tested with a stand-in for Microsoft's module.
 - **Not checked at all:** PSScriptAnalyzer; a run as a low-privilege account.
 
@@ -33,10 +33,10 @@ Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.8.0, 61 checks.
 
 | ID | Check | How it gets its answer | Tested |
 | --- | --- | --- | --- |
-| MP.COPILOT.1001 | Purchased Microsoft 365 Copilot licences are assigned. | Reads the tenant | Offline only, made-up data |
-| MP.COPILOT.1002 | Copilot licences are in use. | Reads an exported file | Offline only, made-up data |
-| MP.COPILOT.1003 | Users Microsoft suggests as candidates for a Copilot licence. | Reads an exported file | Offline only, made-up data |
-| MP.COPILOT.1004 | Copilot licence count in the directory and in the readiness report. | Reads an exported file and the tenant | Offline only, made-up data |
+| MP.COPILOT.1001 | Purchased Microsoft 365 Copilot licenses are assigned. | Reads the tenant | Offline only, made-up data |
+| MP.COPILOT.1002 | Copilot licenses are in use. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.1003 | Users Microsoft suggests as candidates for a Copilot license. | Reads an exported file | Offline only, made-up data |
+| MP.COPILOT.1004 | Copilot license count in the directory and in the readiness report. | Reads an exported file and the tenant | Offline only, made-up data |
 | MP.COPILOT.1005 | Microsoft 365 Apps is not licensed per device where Copilot is used. | Reads the tenant | Ran in a tenant (Stage 1, 2026-12-04) |
 | MP.COPILOT.1006 | Copilot licensed users have an Exchange Online mailbox. | Reads the tenant | Offline only, made-up data |
 | MP.COPILOT.1007 | Copilot-related features included in the tenant's subscriptions. | Reads the tenant | Ran in a tenant (Stage 1, 2026-12-04) |
@@ -69,7 +69,7 @@ Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.8.0, 61 checks.
 | MP.COPILOT.4013 | SharePoint sites carry a sensitivity label. | Reads the tenant, or the Active sites export | Offline only, made-up data |
 | MP.COPILOT.4014 | Data loss prevention policies are enabled. | Runs Maester's CIS.M365.3.2.1 | Ran in a tenant (Stage 2, 2026-12-09, as an account without Global Administrator: real result) |
 | MP.COPILOT.4015 | A data loss prevention policy covers Microsoft 365 Copilot. | Runs Maester's MT.1175 | Ran in a tenant (Stage 2, 2026-12-09, as an account without Global Administrator: real result) |
-| MP.COPILOT.4016 | Automatic sensitivity labelling is enforced. | Reads the tenant | Ran in a tenant (Stage 2, 2026-12-09, as an account without Global Administrator: real result) |
+| MP.COPILOT.4016 | Automatic sensitivity labeling is enforced. | Reads the tenant | Ran in a tenant (Stage 2, 2026-12-09, as an account without Global Administrator: real result) |
 | MP.COPILOT.4018 | Few SharePoint sites are inactive and still hold content. | Reads the tenant, or the Active sites export | Offline only, made-up data |
 | MP.COPILOT.4019 | A retention policy covers Copilot interactions. | Runs Maester's MT.1176 | Ran in a tenant (Stage 2, 2026-12-09, as an account without Global Administrator: real result) |
 | MP.COPILOT.4020 | SharePoint storage on sites with no sensitivity label. | Reads the tenant, or the Active sites export | Offline only, made-up data |
@@ -105,4 +105,4 @@ Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.8.0, 61 checks.
 
 ## How to help prove something
 
-Run the assessment (see the README), then compare a check's result with what the admin center shows. For an export-based check, the first line of the exported file (the column headings, which hold no tenant data) is enough to confirm the file is recognised.
+Run the assessment (see the README), then compare a check's result with what the admin center shows. For an export-based check, the first line of the exported file (the column headings, which hold no tenant data) is enough to confirm the file is recognized.

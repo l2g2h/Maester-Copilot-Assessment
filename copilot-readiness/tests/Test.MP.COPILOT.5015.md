@@ -1,4 +1,4 @@
-An agent whose access is open to anyone, including people outside the organisation, exposes whatever data and systems it is connected to.
+An agent whose access is open to anyone, including people outside the organization, exposes whatever data and systems it is connected to.
 
 This pack does not check this itself. It runs Maester's own test **MT.1113** and shows that test's result here, so the Copilot readiness results are complete in one place. MT.1113 covers agents built in **Copilot Studio**; it reads them from Dataverse.
 

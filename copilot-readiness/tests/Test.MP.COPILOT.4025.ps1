@@ -1,7 +1,7 @@
 ﻿function Test-CopilotReadinessAuditRetention {
     <#
     .SYNOPSIS
-    Lists the organisation's audit log retention policies; with none, audit records are kept only for Microsoft's default period.
+    Lists the organization's audit log retention policies; with none, audit records are kept only for Microsoft's default period.
 
     .DESCRIPTION
     Reads the custom audit log retention policies from Security & Compliance PowerShell. With at least one
@@ -33,16 +33,16 @@
         }
 
         $policies = @(Get-UnifiedAuditLogRetentionPolicy -ErrorAction Stop)
-        $defaults = "Microsoft's defaults: audit records are kept for 180 days; for users with a licence that includes Audit (Premium), Microsoft Entra, Exchange, SharePoint and OneDrive records are kept for one year and all other records for 180 days."
+        $defaults = "Microsoft's defaults: audit records are kept for 180 days; for users with a license that includes Audit (Premium), Microsoft Entra, Exchange, SharePoint and OneDrive records are kept for one year and all other records for 180 days."
 
         if ($policies.Count -eq 0) {
-            $text = "To look into. The organisation has no audit log retention policy of its own, so every audit record is kept only for Microsoft's default period. $defaults`n`n"
+            $text = "To look into. The organization has no audit log retention policy of its own, so every audit record is kept only for Microsoft's default period. $defaults`n`n"
             $text += 'Decide how far back an investigation must be able to look, for example after an incident that involves Copilot or an agent, and whether the default is enough. Microsoft gives no target period; this check never fails outright.'
             Add-MtTestResultDetail -Investigate -Result $text
             return $false
         }
 
-        $text = "The organisation has $($policies.Count) audit log retention $(if ($policies.Count -eq 1) { 'policy' } else { 'policies' }) of its own. Check that the records you would need in an investigation are covered for long enough. $defaults`n`n"
+        $text = "The organization has $($policies.Count) audit log retention $(if ($policies.Count -eq 1) { 'policy' } else { 'policies' }) of its own. Check that the records you would need in an investigation are covered for long enough. $defaults`n`n"
         $text += "| Policy | Priority | Kept for | Record types | Activities | Limited to named users |`n| --- | --- | --- | --- | --- | --- |`n"
         foreach ($policy in ($policies | Sort-Object { [int]$_.Priority })) {
             $recordTypes = @($policy.RecordTypes) -join ', '

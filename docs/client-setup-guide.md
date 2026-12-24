@@ -13,7 +13,7 @@ This guide is for the administrator of the tenant that is being assessed. It tak
 | 3 | An app registration for the SharePoint sign-in | Global Administrator | Yes, for the SharePoint checks |
 | 4 | An eligible Global Administrator assignment for the assessor | Global Administrator or Privileged Role Administrator | Only if agreed |
 | 5 | Send three values back | You | Yes |
-| 6 | Remove everything afterwards | You | When the project ends |
+| 6 | Remove everything afterward | You | When the project ends |
 
 **How far each step is proven.** Each step ends with a line that says whether it has been run in a real tenant. Steps marked "not yet verified" follow the linked Microsoft or PnP documentation and have not been tried by the authors of this guide.
 
@@ -62,7 +62,7 @@ This is the narrowest approval: it covers the one account you name and nobody el
 2. Copy the whole block below and change the account on the first line to the assessment account from step 1.
 3. Paste the whole block and press Enter.
 4. A sign-in window opens. Sign in as a **Global Administrator**, not as the assessment account. If your Global Administrator role is eligible through Privileged Identity Management, activate it first.
-5. If a "Permissions requested" page appears, leave "Consent on behalf of your organization" **unticked** and choose **Accept**. That page is only for your own administrator sign-in.
+5. If a "Permissions requested" page appears, leave "Consent on behalf of your organization" **cleared** (no check mark) and choose **Accept**. That page is only for your own administrator sign-in.
 
 ```powershell
 $assessmentAccount = 'copilot-assessment@contoso.onmicrosoft.com';
@@ -179,8 +179,8 @@ About the permission: `AllSites.FullControl` is delegated. The app can do only w
 3. **Supported account types:** "Accounts in this organizational directory only".
 4. **Redirect URI:** choose the platform **Public client/native (mobile & desktop)** and enter `http://localhost`. Choose **Register**.
 5. Open **Authentication**, set **Allow public client flows** to **Yes**, and choose **Save**.
-6. Open **API permissions > Add a permission > SharePoint > Delegated permissions**, expand **AllSites**, tick **AllSites.FullControl**, and choose **Add permissions**. Leave the Microsoft Graph `User.Read` entry that is already there.
-7. Choose **Grant admin consent for (your organization)** and confirm. Both rows should then show a green tick.
+6. Open **API permissions > Add a permission > SharePoint > Delegated permissions**, expand **AllSites**, select **AllSites.FullControl**, and choose **Add permissions**. Leave the Microsoft Graph `User.Read` entry that is already there.
+7. Choose **Grant admin consent for (your organization)** and confirm. Both rows should then show a green check mark.
 8. Open **Overview** and copy the **Application (client) ID**.
 
 Menu names can differ slightly between versions of the admin center.
@@ -201,7 +201,7 @@ Register-PnPEntraIDAppForInteractiveLogin -ApplicationName 'Copilot readiness as
 
 1. A sign-in window opens. Sign in as a Global Administrator.
 2. The command waits about 30 seconds, then a consent page opens. It should list exactly two permissions: "Have full control of all site collections" and "Sign you in and read your profile".
-3. **Tick "Consent on behalf of your organization"**, then choose **Accept**. This is the opposite of step 2, where that box stays unticked.
+3. **Select the "Consent on behalf of your organization" check box**, then choose **Accept**. This is the opposite of step 2, where that check box stays cleared.
 4. The command prints a block that ends with `AzureAppId/ClientId` and a long ID. Copy the ID.
 
 PnP's instructions: [Register an Entra ID application to use with PnP PowerShell](https://pnp.github.io/powershell/articles/registerapplication.html).
@@ -210,7 +210,7 @@ PnP's instructions: [Register an Entra ID application to use with PnP PowerShell
 
 ### Way C: Windows PowerShell 5.1
 
-PnP PowerShell's command does not exist for Windows PowerShell 5.1. This block creates the same app through Microsoft Graph, using the sign-in module that step 2 installed. Open a new PowerShell window, paste the whole block, and sign in as a Global Administrator. If a "Permissions requested" page appears at that sign-in, leave "Consent on behalf of your organization" unticked and choose **Accept**.
+PnP PowerShell's command does not exist for Windows PowerShell 5.1. This block creates the same app through Microsoft Graph, using the sign-in module that step 2 installed. Open a new PowerShell window, paste the whole block, and sign in as a Global Administrator. If a "Permissions requested" page appears at that sign-in, leave the "Consent on behalf of your organization" check box cleared and choose **Accept**.
 
 ```powershell
 $appName = 'Copilot readiness assessment (SharePoint sign-in)';
@@ -263,7 +263,7 @@ What you should see:
 
 Some projects agree that the assessor may hold an **eligible** Global Administrator assignment for a short, fixed time, so that a problem with steps 2 or 3 can be fixed when your administrators are away. Eligible means the role is not active: the assessor must activate it each time, with multifactor authentication and a written reason.
 
-This step needs Microsoft Entra ID P2 or Microsoft Entra ID Governance licences, which Privileged Identity Management requires.
+This step needs Microsoft Entra ID P2 or Microsoft Entra ID Governance licenses, which Privileged Identity Management requires.
 
 1. In the [Microsoft Entra admin center](https://entra.microsoft.com) go to **ID Governance > Privileged Identity Management > Microsoft Entra roles > Roles**.
 2. Open **Global Administrator** and choose **Add assignments**.

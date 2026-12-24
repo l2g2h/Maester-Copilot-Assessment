@@ -34,10 +34,10 @@ Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity an
 
 | ID | Title |
 | --- | --- |
-| MP.COPILOT.1001 | Purchased Microsoft 365 Copilot licences are assigned. |
-| MP.COPILOT.1002 | Copilot licences are in use. (Reads the usage report export.) |
-| MP.COPILOT.1003 | Users Microsoft suggests as candidates for a Copilot licence. (Information. Reads the readiness report export.) |
-| MP.COPILOT.1004 | Copilot licence count in the directory and in the readiness report. (Information. Reads the readiness report export.) |
+| MP.COPILOT.1001 | Purchased Microsoft 365 Copilot licenses are assigned. |
+| MP.COPILOT.1002 | Copilot licenses are in use. (Reads the usage report export.) |
+| MP.COPILOT.1003 | Users Microsoft suggests as candidates for a Copilot license. (Information. Reads the readiness report export.) |
+| MP.COPILOT.1004 | Copilot license count in the directory and in the readiness report. (Information. Reads the readiness report export.) |
 | MP.COPILOT.1005 | Microsoft 365 Apps is not licensed per device where Copilot is used. |
 | MP.COPILOT.1006 | Copilot licensed users have an Exchange Online mailbox. |
 | MP.COPILOT.1007 | Copilot-related features included in the tenant's subscriptions. (Information.) |
@@ -70,7 +70,7 @@ Test IDs are grouped by area: 1xxx licensing and prerequisites, 2xxx identity an
 | MP.COPILOT.4013 | SharePoint sites carry a sensitivity label. |
 | MP.COPILOT.4014 | Data loss prevention policies are enabled. (Runs Maester's CIS.M365.3.2.1.) |
 | MP.COPILOT.4015 | A data loss prevention policy covers Microsoft 365 Copilot. (Runs Maester's MT.1175.) |
-| MP.COPILOT.4016 | Automatic sensitivity labelling is enforced. |
+| MP.COPILOT.4016 | Automatic sensitivity labeling is enforced. |
 | MP.COPILOT.4018 | Few SharePoint sites are inactive and still hold content. |
 | MP.COPILOT.4019 | A retention policy covers Copilot interactions. (Runs Maester's MT.1176.) |
 | MP.COPILOT.4020 | SharePoint storage on sites with no sensitivity label. (Information.) |
@@ -104,16 +104,16 @@ Pass marks that are not a Microsoft limit are this pack's own conventions and ar
 | --- | --- |
 | **Passed** | The check ran and the tenant meets it. Information rows (tag `Information`) always pass and only report figures. |
 | **Failed** | The check ran and the tenant does not meet it. |
-| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or the check ended in an error (the text then starts "To verify: this test could not run"); or a **licence gap**: no Microsoft 365 Copilot licence yet ("nothing to assess yet"), or a licence for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
+| **Investigate** | An open item for a person. The first words of the text say which kind: a value in the middle band of a graded check ("To look into"); something only a person can verify (tag `Manual`); an export the check needs and did not find (tag `Evidence`); a check that **could not run** because a service was not connected or the check ended in an error (the text then starts "To verify: this test could not run"); or a **license gap**: no Microsoft 365 Copilot license yet ("nothing to assess yet"), or a license for a protection the check reads, such as Microsoft Entra ID P2, is missing. |
 | **Skipped** | The check ran and had nothing to judge for a reason that is not a gap: an empty report, too few users to measure a spread, a setting this version of a connection does not report. |
 
-A check that could not run, or that had no licence to work on, is never shown as Skipped, so a run cannot look cleaner than it is.
+A check that could not run, or that had no license to work on, is never shown as Skipped, so a run cannot look cleaner than it is.
 
 ## Tests that read exported files
 
 Some data has no interface a test can read during a run; it only exists as a file exported from a Microsoft admin center. Those tests carry the tag `Evidence` and look in one folder, the evidence folder: the pack setting `CopilotReadiness.EvidencePath`, or `Evidence` in the current folder when the setting is empty. The run script's `-EvidencePath` sets it.
 
-- A file is recognised by the column headings in its first row. Its name does not matter. When two files are the same report, the newer one is used and the result says so.
+- A file is recognized by the column headings in its first row. Its name does not matter. When two files are the same report, the newer one is used and the result says so.
 - When the file is missing the test gives **Investigate** with the steps to export it, so the item stays open.
 - The graded tests use three bands, **Passed**, **Investigate** and **Failed**, each with a pass mark and an investigate mark that are test parameters. The defaults are this pack's conventions.
 - The folder is only read. The exports hold tenant data: keep them out of any repository.
@@ -130,7 +130,7 @@ Some data has no interface a test can read during a run; it only exists as a fil
 | Microsoft 365 Apps inventory | Microsoft 365 Apps admin center (https://config.office.com) > Inventory > Show all devices > Export | 3003 |
 | Copilot Chat usage report | Microsoft 365 admin center > Reports > Usage > Copilot Chat > Export | 6005 |
 
-The four SharePoint reports need SharePoint Advanced Management or a Microsoft 365 Copilot licence in the tenant. `Request-OversharingReports.ps1` at the top of the repository, or the run script's `-RequestOversharingReports`, asks SharePoint for them and downloads the finished ones into the evidence folder.
+The four SharePoint reports need SharePoint Advanced Management or a Microsoft 365 Copilot license in the tenant. `Request-OversharingReports.ps1` at the top of the repository, or the run script's `-RequestOversharingReports`, asks SharePoint for them and downloads the finished ones into the evidence folder.
 
 The live SharePoint site list is read in PnP PowerShell's detailed mode, because PnP documents that some values are otherwise not filled in. The setting `CopilotReadiness.FastSiteList` (run script: `-FastSiteList`) turns that off for a quicker read on a large tenant; the four site tests (4010, 4013, 4018, 4020) may then show missing or wrong values.
 
@@ -142,6 +142,6 @@ Microsoft hides user names in the Copilot readiness and usage reports by default
 
 The column headings the tests look for are in `helpers/Get-CopilotReadinessEvidenceKind.ps1`. They have been checked against Microsoft's documentation and against made-up files, not yet against files exported from a tenant.
 
-## Licence
+## License
 
 MIT. See [LICENSE](LICENSE).

@@ -32,7 +32,7 @@
             return $null
         }
         $restricted = @($sites | Where-Object { $_.RestrictContentOrgWideSearch -eq $true })
-        $text = "For information. $($restricted.Count) of $($sites.Count) SharePoint sites use Restricted Content Discovery, which keeps their content out of Copilot and organisation-wide search."
+        $text = "For information. $($restricted.Count) of $($sites.Count) SharePoint sites use Restricted Content Discovery, which keeps their content out of Copilot and organization-wide search."
         if ($restricted.Count -gt 0) {
             $rows = foreach ($site in ($restricted | Sort-Object Url | Select-Object -First 50)) { "| $($site.Url) |" }
             $text += "`n`n| Site |`n| --- |`n" + ($rows -join "`n")

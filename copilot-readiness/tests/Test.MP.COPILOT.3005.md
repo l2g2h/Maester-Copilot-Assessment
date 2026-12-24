@@ -1,4 +1,4 @@
-Copilot talks to Microsoft's service over WebSocket connections. A proxy, firewall or secure web gateway that blocks or breaks those connections stops Copilot for the people behind it, whatever their licence. Microsoft publishes a connectivity test that checks HTTP connectivity, the WebSocket connection and latency for Copilot.
+Copilot talks to Microsoft's service over WebSocket connections. A proxy, firewall or secure web gateway that blocks or breaks those connections stops Copilot for the people behind it, whatever their license. Microsoft publishes a connectivity test that checks HTTP connectivity, the WebSocket connection and latency for Copilot.
 
 This is a manual check. It always gives an **Investigate** result with the places to look, because this pack cannot read these settings. It carries the tag `Manual`; run with `-ExcludeTag Manual` to leave manual checks out.
 

@@ -1,4 +1,4 @@
-Counting sites can mislead: a few large unlabelled sites matter more than many small ones. This row shows how much of the tenant's SharePoint storage sits on sites that carry no sensitivity label, as a second view of the label coverage test (MP.COPILOT.4013).
+Counting sites can mislead: a few large unlabeled sites matter more than many small ones. This row shows how much of the tenant's SharePoint storage sits on sites that carry no sensitivity label, as a second view of the label coverage test (MP.COPILOT.4013).
 
 This is an information row. It always passes. OneDrive and system sites are left out.
 

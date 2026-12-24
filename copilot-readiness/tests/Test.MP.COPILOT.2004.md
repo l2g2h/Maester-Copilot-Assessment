@@ -1,4 +1,4 @@
-Guest accounts are people from outside the organisation who have been invited to sites, teams or files. The number of guests is context for the sharing checks in this report: the more guests, the more it matters that sharing and site access are reviewed.
+Guest accounts are people from outside the organization who have been invited to sites, teams or files. The number of guests is context for the sharing checks in this report: the more guests, the more it matters that sharing and site access are reviewed.
 
 This is an information row. It always passes; the pack sets no limit on the number of guests.
 

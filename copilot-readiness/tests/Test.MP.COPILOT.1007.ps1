@@ -28,7 +28,7 @@
             'AAD_PREMIUM_P2'                     = 'Microsoft Entra ID P2 (risk-based access, Privileged Identity Management)'
             'Entra_Identity_Governance'          = 'Microsoft Entra ID Governance'
             'MIP_S_CLP1'                         = 'Information Protection for Office 365 - Standard (sensitivity labels)'
-            'MIP_S_CLP2'                         = 'Information Protection for Office 365 - Premium (automatic labelling)'
+            'MIP_S_CLP2'                         = 'Information Protection for Office 365 - Premium (automatic labeling)'
             'INSIDER_RISK'                       = 'Microsoft Insider Risk Management'
             'MICROSOFT_COMMUNICATION_COMPLIANCE' = 'Microsoft 365 Communication Compliance'
             'RECORDS_MANAGEMENT'                 = 'Microsoft Records Management'

@@ -1,6 +1,6 @@
-Sensitivity labels protect content that Copilot can reach, but most existing files were never labelled by hand. An auto-labelling policy finds sensitive content in SharePoint, OneDrive and Exchange and labels it without waiting for users.
+Sensitivity labels protect content that Copilot can reach, but most existing files were never labeled by hand. An auto-labeling policy finds sensitive content in SharePoint, OneDrive and Exchange and labels it without waiting for users.
 
-Auto-labelling policies start in simulation, where they only report what they would label. This test passes when at least one policy is turned on (mode **Enable**). It needs a feature of the premium Information Protection plan.
+Auto-labeling policies start in simulation, where they only report what they would label. This test passes when at least one policy is turned on (mode **Enable**). It needs a feature of the premium Information Protection plan.
 
 #### Remediation action
 

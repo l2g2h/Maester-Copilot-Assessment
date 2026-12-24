@@ -1,7 +1,7 @@
 ﻿function Get-CopilotReadinessLicensedUser {
     <#
     .SYNOPSIS
-    Returns the users who hold a licence that includes Microsoft 365 Copilot.
+    Returns the users who hold a license that includes Microsoft 365 Copilot.
 
     .DESCRIPTION
     Finds the tenant's Copilot subscriptions with Get-CopilotReadinessSku and asks Microsoft Graph

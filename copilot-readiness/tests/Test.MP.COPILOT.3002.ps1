@@ -1,7 +1,7 @@
 ﻿function Test-CopilotReadinessCandidateChannel {
     <#
     .SYNOPSIS
-    The users Microsoft suggests for a Copilot licence next are on an update channel that can receive Copilot.
+    The users Microsoft suggests for a Copilot license next are on an update channel that can receive Copilot.
     #>
     [MaesterTest(
         Id = 'MP.COPILOT.3002',
