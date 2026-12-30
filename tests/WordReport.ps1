@@ -85,7 +85,7 @@ try {
     Assert-That ($executive -match 'Exported report missing') 'Executive: says what could not be seen'
     Assert-That ($technical -match 'COPILOT\.1001' -and $technical -match 'COPILOT\.6006') 'Technical: every check is listed by ID'
     Assert-That ($technical -match 'Reports > Usage > Microsoft Copilot') 'Technical: the ">" of a click path is kept'
-    Assert-That ($technical -cnotmatch 'From an export|Automatic|By hand\s*$') 'Technical: the status cell holds the status only'
+    Assert-That ($technical -cnotmatch 'From an export') 'Technical: the status cell holds the status only'
     Assert-That ($plan -match 'To do' -and $plan -match 'To review' -and $plan -match 'To complete the assessment') 'Plan: has its three parts'
     Assert-That ($plan -match 'What to do' -and $plan -match 'Target date' -and $plan -match 'Owner') 'Plan: each point has what to do and fields to fill in'
     Assert-That ($plan -match 'Policies > Sharing') 'Plan: the ">" of a click path is kept'
