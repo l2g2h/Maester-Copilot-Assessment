@@ -571,11 +571,10 @@ function Get-CopilotWordBody {
     $count = { param($set, [string] $key) @($set | Where-Object { $_.Status -eq $key }).Count }
     $severityText = { param($entry) if ($entry.Severity) { $entry.Severity } else { 'Not rated' } }
     $statusCell = {
-        param($entry, [switch] $WithHow)
+        param($entry)
         $look = $label[$entry.Status]
         $runs = if ($look.Color) { (Get-MtWordRun -Text $dot -Color $look.Color -Size 24) + (Get-MtWordRun -Text " $($look.Text)" -Size 19) } else { Get-MtWordRun -Text $look.Text -Size 19 }
         $xml = Get-MtWordParagraph -Runs $runs
-        if ($WithHow) { $xml += Get-MtWordParagraph -Runs (Get-MtWordRun -Text $entry.How -Size 16 -Color '595959') }
         $xml
     }
     $legend = Get-MtWordParagraph -Runs ((Get-MtWordRun -Text $dot -Color $label.Failed.Color -Size 24) + (Get-MtWordRun -Text ' Action needed: the setting or state does not meet what Copilot readiness asks for.   ') + (Get-MtWordRun -Text $dot -Color $label.Investigate.Color -Size 24) + (Get-MtWordRun -Text ' Needs review: a person has to look, or an exported report was missing.   ') + (Get-MtWordRun -Text $dot -Color $label.Passed.Color -Size 24) + (Get-MtWordRun -Text ' Meets requirement.   ') + (Get-MtWordRun -Text $dot -Color $label.Skipped.Color -Size 24) + (Get-MtWordRun -Text ' Not assessed: the check could not run here, for the reason given.'))
@@ -683,7 +682,7 @@ function Get-CopilotWordBody {
                 if (-not $found) { $found = & $cell 'No detail was recorded.' -Size 18 }
                 $more = ''
                 foreach ($link in $entry.Links) { $more += Get-MtWordParagraph -Runs (Get-MtWordLink -Url $link.Url -Text $link.Text -Relationship $Relationship -Size 17) }
-                $rows.Add(@((& $cell ($entry.Id -replace '^MP\.', '') -Size 16), (& $cell $entry.Title), (& $statusCell $entry -WithHow), (& $cell (& $severityText $entry) -Size 18), $found, $more))
+                $rows.Add(@((& $cell ($entry.Id -replace '^MP\.', '') -Size 16), (& $cell $entry.Title), (& $statusCell $entry), (& $cell (& $severityText $entry) -Size 18), $found, $more))
             }
             [void]$xml.Append((Get-MtWordTable -Header 'ID', 'What was checked', 'Status', 'Severity', 'What was found', 'Read more' -Row $rows.ToArray() -Width 1500, 2300, 1650, 1000, 4010, 2500))
         }
