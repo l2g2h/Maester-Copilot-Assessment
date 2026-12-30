@@ -218,7 +218,7 @@ Add `-WordReport` to also get three Word documents in the run's output folder. I
   ```json
   { "PreparedBy": "Fabrikam Consulting", "CoverImage": "cover.png", "CoverImageWidthInches": 6.5, "AccentColor": "1F3864" }
   ```
-- A cell shows the opening of a long result and says so when it is shortened or a table is left out; the complete text is in `results.csv`.
+- A cell shows the opening of a long result and ends with "..." when it is shortened; a table inside a result is left out. The documents do not name the run's files (`results.csv` and the others), because they are handed to a client. The complete text of every result is in `results.csv`.
 - For a check that runs one of Maester's own tests, the implementation plan also prints that test's remediation steps when Maester's test folder is found beside the Maester module in use.
 - The documents hold tenant data, like every other file of a run.
 - The Word writer under `report/word-writer` is a copy from the Maester fork at https://github.com/l2g2h/maester-secure-score (MIT, Copyright (c) 2024 Maester Team). `report/word-writer/README.md` says how to update it; a test fails when the copy differs from its recorded source.

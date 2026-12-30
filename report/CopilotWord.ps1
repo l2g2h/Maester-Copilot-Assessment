@@ -66,8 +66,9 @@ function ConvertTo-CopilotWordBlock {
 
     .DESCRIPTION
         One paragraph per line of text. Bullets become bullets, numbered steps keep their numbers, headings
-        become bold lines. A markdown table is left out and a note says so, because it does not fit a table
-        cell; the full text is in results.csv. With a limit, the block stops after about that many characters.
+        become bold lines. A markdown table is left out, because it does not fit a table
+        cell. With a limit, the block stops after about that many characters and ends with "...".
+        The documents go to a client, so they never name the run's own files.
 
     .PARAMETER Markdown
         The text, as the pack wrote it.
@@ -105,14 +106,13 @@ function ConvertTo-CopilotWordBlock {
     if ([string]::IsNullOrWhiteSpace($Markdown)) { return '' }
     $xml = [System.Text.StringBuilder]::new()
     $used = 0
-    $tableLeftOut = $false
     $shortened = $false
     $inFence = $false
     foreach ($rawLine in ($Markdown -split "\r?\n")) {
         $line = $rawLine.Trim()
         if ($line -match '^```') { $inFence = -not $inFence; continue }
         if ($inFence -or -not $line) { continue }
-        if ($line -match '^\|') { $tableLeftOut = $true; continue }
+        if ($line -match '^\|') { continue }
         if ($line -match '^<!--') { continue }
         $line = $line -replace '</?(br|b|i|p|ul|ol|li|div|span|details|summary)\b[^>]*>', ' '
         $line = ($line -replace '\s+', ' ').Trim()
@@ -127,11 +127,8 @@ function ConvertTo-CopilotWordBlock {
             [void]$xml.Append((Get-MtWordParagraph -Runs (ConvertTo-CopilotWordInline -Text $line -Relationship $Relationship -Size $Size)))
         }
     }
-    $note = @()
-    if ($shortened) { $note += 'Shortened here.' }
-    if ($tableLeftOut) { $note += 'A table is left out here.' }
-    if ($note.Count -gt 0) {
-        [void]$xml.Append((Get-MtWordParagraph -Runs (Get-MtWordRun -Text "$($note -join ' ') The full text is in results.csv." -Italic -Color '595959' -Size ($Size - 2))))
+    if ($shortened) {
+        [void]$xml.Append((Get-MtWordParagraph -Runs (Get-MtWordRun -Text '...' -Size $Size)))
     }
     return $xml.ToString()
 }
