@@ -89,6 +89,10 @@ try {
     Assert-That ($plan -match 'To do' -and $plan -match 'To review' -and $plan -match 'To complete the assessment') 'Plan: has its three parts'
     Assert-That ($plan -match 'What to do' -and $plan -match 'Target date' -and $plan -match 'Owner') 'Plan: each point has what to do and fields to fill in'
     Assert-That ($plan -match 'Policies > Sharing') 'Plan: the ">" of a click path is kept'
+    foreach ($name in 'Executive summary', 'Technical action list', 'Implementation plan') {
+        Assert-That ("$($text[$name])" -notmatch "Maester|Connect-|results\.csv|results\.json|-Service\b|was skipped:") "${name}: says nothing about the tooling or the run's files"
+    }
+    Assert-That ($plan -match 'No Conditional Access policy requires') 'Plan: the finding itself is kept'
 }
 finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

@@ -218,6 +218,7 @@ Add `-WordReport` to also get three Word documents in the run's output folder. I
   ```json
   { "PreparedBy": "Fabrikam Consulting", "CoverImage": "cover.png", "CoverImageWidthInches": 6.5, "AccentColor": "1F3864" }
   ```
+- All three documents are written to hand to a client. They give the finding itself ("No Conditional Access policy requires multifactor authentication for all users") and leave out which of Maester's tests produced it, test IDs and results of those tests, and any sentence about commands, switches or connecting a service. `results.json`, `results.csv` and Maester's own report keep the full text.
 - A cell shows the opening of a long result and ends with "..." when it is shortened; a table inside a result is left out. The documents do not name the run's files (`results.csv` and the others), because they are handed to a client. The complete text of every result is in `results.csv`.
 - For a check that runs one of Maester's own tests, the implementation plan also prints that test's remediation steps when Maester's test folder is found beside the Maester module in use.
 - The documents hold tenant data, like every other file of a run.

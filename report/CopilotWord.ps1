@@ -59,6 +59,60 @@ function ConvertTo-CopilotWordInline {
     return $xml.ToString()
 }
 
+function ConvertTo-CopilotWordClientText {
+    <#
+    .SYNOPSIS
+        Rewrites a result of the pack so it reads as a finding for a client, with no word about the tooling.
+
+    .DESCRIPTION
+        The Word documents are handed to a client. A result of the pack can say which of Maester's tests
+        produced it, how to connect a service or which file to read; none of that belongs in the documents.
+        This keeps the facts and drops the rest: the "Result of Maester's own tests" line, the ID and result
+        of the test (its title stays as a heading when a result holds more than one), and any sentence that
+        names Maester, a command or a switch.
+
+    .PARAMETER Markdown
+        The markdown text of a result or a recommendation.
+
+    .EXAMPLE
+        ConvertTo-CopilotWordClientText -Markdown $row.Detail
+
+        Returns the text with the facts only.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string] $Markdown
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Markdown)) { return '' }
+    $header = '^\*\*[A-Za-z0-9.]+\*\*\s+\((?<title>.+)\):\s+\*\*[A-Za-z ]+\*\*\s*$'
+    $lines = @($Markdown -split "\r?\n")
+    $headerCount = @($lines | Where-Object { $_.Trim() -match $header }).Count
+    $tooling = "Maester|maester|Connect-|-Service\b|-SkipConnect|-ExcludeTag|-Parameter\b|TestSettings|this pack\b|the pack\b"
+    $kept = foreach ($rawLine in $lines) {
+        $line = $rawLine
+        if ($line.Trim() -match "^Result of Maester's own tests?:\s*$") { continue }
+        if ($line.Trim() -match $header) {
+            if ($headerCount -gt 1) { "**$($Matches['title'])**" }
+            continue
+        }
+        $line = $line -replace "^To verify: this test could not run, because Maester's own tests? could not run\.", 'This point could not be assessed.'
+        $line = $line -replace '^To verify: this test could not run\.', 'This point could not be assessed.'
+        $line = $line -replace "Maester's own test did not run:\s*", 'Could not be assessed: '
+        $line = $line -replace '^(?<lead>\s*[-*]\s+)[A-Za-z0-9.]+ was skipped:\s*', '${lead}'
+        if ($line -match $tooling) {
+            $sentences = @($line -split '(?<=[.!?])\s+' | Where-Object { $_ -notmatch $tooling })
+            $line = ($sentences -join ' ')
+            if ($line.Trim() -match '^[-*]?\s*$') { continue }
+        }
+        $line
+    }
+    return ($kept -join "`n")
+}
+
 function ConvertTo-CopilotWordBlock {
     <#
     .SYNOPSIS
@@ -103,6 +157,7 @@ function ConvertTo-CopilotWordBlock {
         [int] $Limit = 0
     )
 
+    $Markdown = ConvertTo-CopilotWordClientText -Markdown $Markdown
     if ([string]::IsNullOrWhiteSpace($Markdown)) { return '' }
     $xml = [System.Text.StringBuilder]::new()
     $used = 0
@@ -163,6 +218,7 @@ function ConvertTo-CopilotWordPlainText {
         [int] $Limit = 220
     )
 
+    $Markdown = ConvertTo-CopilotWordClientText -Markdown $Markdown
     if ([string]::IsNullOrWhiteSpace($Markdown)) { return '' }
     $kept = foreach ($rawLine in ($Markdown -split "\r?\n")) {
         $line = $rawLine.Trim()
@@ -654,7 +710,7 @@ function Get-CopilotWordBody {
                 foreach ($match in [regex]::Matches($entry.Recommendation, "Maester's test (?<id>[A-Za-z0-9.]+?)\.(\s|$)")) {
                     $steps = @(Get-CopilotWordRemediation -Id $match.Groups['id'].Value -TestsPath $MaesterTestsPath | Select-Object -First 14)
                     if ($steps.Count -eq 0) { continue }
-                    $advice += Get-MtWordParagraph -Runs (Get-MtWordRun -Text "Steps, from Maester's test $($match.Groups['id'].Value):" -Bold -Size 18)
+                    $advice += Get-MtWordParagraph -Runs (Get-MtWordRun -Text 'Steps:' -Bold -Size 18)
                     $advice += ConvertTo-CopilotWordBlock -Markdown ($steps -join "`n") -Relationship $Relationship -Size 18
                 }
                 $more = ''
