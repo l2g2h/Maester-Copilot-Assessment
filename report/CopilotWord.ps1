@@ -619,7 +619,6 @@ function Get-CopilotWordBody {
         [void]$xml.Append((Get-MtWordParagraph -Text "The assessment looked at $($Item.Count) points: $action need action, $review need a person to review them, $meets meet the requirement and $notAssessed could not be assessed in this run."))
         [void]$xml.Append((& $areaTable))
         [void]$xml.Append($legend)
-        [void]$xml.Append((Get-MtWordParagraph -Text 'Under each status is how the point was assessed: automatically, by hand, or from an exported report. What to do for a point is in the implementation plan. The complete text of every result is in results.csv.' -Style Note))
 
         foreach ($area in $areas) {
             $set = @($Item | Where-Object { $_.Area -eq $area } | Sort-Object -Property Order, Rank, Id)

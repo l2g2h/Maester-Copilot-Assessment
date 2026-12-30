@@ -4,7 +4,7 @@ This page says, for every check and script in this repository, how far it has be
 
 Last updated: 2026-12-09 (after the stage 2 run). Pack version 0.8.1, 61 checks. Version 0.8.1 (2026-12-24) changed spelling to American English throughout; no check logic changed.
 
-Word documents (2026-12-24): `-WordReport` writes an executive summary, a technical action list and an implementation plan. Tested with made-up Contoso data only (schema validator, LibreOffice). Not yet opened in Microsoft Word and not yet built from a real run.
+Word documents (2026-12-24): `-WordReport` writes an executive summary, a technical action list and an implementation plan. Tested with made-up Contoso data only (schema validator, LibreOffice). Built from a real run on 2026-12-29 (one window, Graph and SharePoint only); opening them in Microsoft Word is not yet confirmed. The two-pass route has not completed a real run.
 
 Two passes (2026-12-24): when SharePoint Online and Exchange Online are both asked for, the SharePoint checks run in a PowerShell process of their own and the rows are combined; Maester's own files are written again without the computer name, the user name and local paths. Tested with made-up data and with nothing connected. Not yet run against a tenant.
 
