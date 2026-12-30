@@ -59,6 +59,60 @@ function ConvertTo-CopilotWordInline {
     return $xml.ToString()
 }
 
+function ConvertTo-CopilotWordClientText {
+    <#
+    .SYNOPSIS
+        Rewrites a result of the pack so it reads as a finding for a client, with no word about the tooling.
+
+    .DESCRIPTION
+        The Word documents are handed to a client. A result of the pack can say which of Maester's tests
+        produced it, how to connect a service or which file to read; none of that belongs in the documents.
+        This keeps the facts and drops the rest: the "Result of Maester's own tests" line, the ID and result
+        of the test (its title stays as a heading when a result holds more than one), and any sentence that
+        names Maester, a command or a switch.
+
+    .PARAMETER Markdown
+        The markdown text of a result or a recommendation.
+
+    .EXAMPLE
+        ConvertTo-CopilotWordClientText -Markdown $row.Detail
+
+        Returns the text with the facts only.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string] $Markdown
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Markdown)) { return '' }
+    $header = '^\*\*[A-Za-z0-9.]+\*\*\s+\((?<title>.+)\):\s+\*\*[A-Za-z ]+\*\*\s*$'
+    $lines = @($Markdown -split "\r?\n")
+    $headerCount = @($lines | Where-Object { $_.Trim() -match $header }).Count
+    $tooling = "Maester|maester|Connect-|-Service\b|-SkipConnect|-ExcludeTag|-Parameter\b|TestSettings|this pack\b|the pack\b"
+    $kept = foreach ($rawLine in $lines) {
+        $line = $rawLine
+        if ($line.Trim() -match "^Result of Maester's own tests?:\s*$") { continue }
+        if ($line.Trim() -match $header) {
+            if ($headerCount -gt 1) { "**$($Matches['title'])**" }
+            continue
+        }
+        $line = $line -replace "^To verify: this test could not run, because Maester's own tests? could not run\.", 'This point could not be assessed.'
+        $line = $line -replace '^To verify: this test could not run\.', 'This point could not be assessed.'
+        $line = $line -replace "Maester's own test did not run:\s*", 'Could not be assessed: '
+        $line = $line -replace '^(?<lead>\s*[-*]\s+)[A-Za-z0-9.]+ was skipped:\s*', '${lead}'
+        if ($line -match $tooling) {
+            $sentences = @($line -split '(?<=[.!?])\s+' | Where-Object { $_ -notmatch $tooling })
+            $line = ($sentences -join ' ')
+            if ($line.Trim() -match '^[-*]?\s*$') { continue }
+        }
+        $line
+    }
+    return ($kept -join "`n")
+}
+
 function ConvertTo-CopilotWordBlock {
     <#
     .SYNOPSIS
@@ -66,8 +120,9 @@ function ConvertTo-CopilotWordBlock {
 
     .DESCRIPTION
         One paragraph per line of text. Bullets become bullets, numbered steps keep their numbers, headings
-        become bold lines. A markdown table is left out and a note says so, because it does not fit a table
-        cell; the full text is in results.csv. With a limit, the block stops after about that many characters.
+        become bold lines. A markdown table is left out, because it does not fit a table
+        cell. With a limit, the block stops after about that many characters and ends with "...".
+        The documents go to a client, so they never name the run's own files.
 
     .PARAMETER Markdown
         The text, as the pack wrote it.
@@ -102,17 +157,17 @@ function ConvertTo-CopilotWordBlock {
         [int] $Limit = 0
     )
 
+    $Markdown = ConvertTo-CopilotWordClientText -Markdown $Markdown
     if ([string]::IsNullOrWhiteSpace($Markdown)) { return '' }
     $xml = [System.Text.StringBuilder]::new()
     $used = 0
-    $tableLeftOut = $false
     $shortened = $false
     $inFence = $false
     foreach ($rawLine in ($Markdown -split "\r?\n")) {
         $line = $rawLine.Trim()
         if ($line -match '^```') { $inFence = -not $inFence; continue }
         if ($inFence -or -not $line) { continue }
-        if ($line -match '^\|') { $tableLeftOut = $true; continue }
+        if ($line -match '^\|') { continue }
         if ($line -match '^<!--') { continue }
         $line = $line -replace '</?(br|b|i|p|ul|ol|li|div|span|details|summary)\b[^>]*>', ' '
         $line = ($line -replace '\s+', ' ').Trim()
@@ -127,11 +182,8 @@ function ConvertTo-CopilotWordBlock {
             [void]$xml.Append((Get-MtWordParagraph -Runs (ConvertTo-CopilotWordInline -Text $line -Relationship $Relationship -Size $Size)))
         }
     }
-    $note = @()
-    if ($shortened) { $note += 'Shortened here.' }
-    if ($tableLeftOut) { $note += 'A table is left out here.' }
-    if ($note.Count -gt 0) {
-        [void]$xml.Append((Get-MtWordParagraph -Runs (Get-MtWordRun -Text "$($note -join ' ') The full text is in results.csv." -Italic -Color '595959' -Size ($Size - 2))))
+    if ($shortened) {
+        [void]$xml.Append((Get-MtWordParagraph -Runs (Get-MtWordRun -Text '...' -Size $Size)))
     }
     return $xml.ToString()
 }
@@ -166,6 +218,7 @@ function ConvertTo-CopilotWordPlainText {
         [int] $Limit = 220
     )
 
+    $Markdown = ConvertTo-CopilotWordClientText -Markdown $Markdown
     if ([string]::IsNullOrWhiteSpace($Markdown)) { return '' }
     $kept = foreach ($rawLine in ($Markdown -split "\r?\n")) {
         $line = $rawLine.Trim()
@@ -518,11 +571,10 @@ function Get-CopilotWordBody {
     $count = { param($set, [string] $key) @($set | Where-Object { $_.Status -eq $key }).Count }
     $severityText = { param($entry) if ($entry.Severity) { $entry.Severity } else { 'Not rated' } }
     $statusCell = {
-        param($entry, [switch] $WithHow)
+        param($entry)
         $look = $label[$entry.Status]
         $runs = if ($look.Color) { (Get-MtWordRun -Text $dot -Color $look.Color -Size 24) + (Get-MtWordRun -Text " $($look.Text)" -Size 19) } else { Get-MtWordRun -Text $look.Text -Size 19 }
         $xml = Get-MtWordParagraph -Runs $runs
-        if ($WithHow) { $xml += Get-MtWordParagraph -Runs (Get-MtWordRun -Text $entry.How -Size 16 -Color '595959') }
         $xml
     }
     $legend = Get-MtWordParagraph -Runs ((Get-MtWordRun -Text $dot -Color $label.Failed.Color -Size 24) + (Get-MtWordRun -Text ' Action needed: the setting or state does not meet what Copilot readiness asks for.   ') + (Get-MtWordRun -Text $dot -Color $label.Investigate.Color -Size 24) + (Get-MtWordRun -Text ' Needs review: a person has to look, or an exported report was missing.   ') + (Get-MtWordRun -Text $dot -Color $label.Passed.Color -Size 24) + (Get-MtWordRun -Text ' Meets requirement.   ') + (Get-MtWordRun -Text $dot -Color $label.Skipped.Color -Size 24) + (Get-MtWordRun -Text ' Not assessed: the check could not run here, for the reason given.'))
@@ -619,7 +671,6 @@ function Get-CopilotWordBody {
         [void]$xml.Append((Get-MtWordParagraph -Text "The assessment looked at $($Item.Count) points: $action need action, $review need a person to review them, $meets meet the requirement and $notAssessed could not be assessed in this run."))
         [void]$xml.Append((& $areaTable))
         [void]$xml.Append($legend)
-        [void]$xml.Append((Get-MtWordParagraph -Text 'Under each status is how the point was assessed: automatically, by hand, or from an exported report. What to do for a point is in the implementation plan. The complete text of every result is in results.csv.' -Style Note))
 
         foreach ($area in $areas) {
             $set = @($Item | Where-Object { $_.Area -eq $area } | Sort-Object -Property Order, Rank, Id)
@@ -631,7 +682,7 @@ function Get-CopilotWordBody {
                 if (-not $found) { $found = & $cell 'No detail was recorded.' -Size 18 }
                 $more = ''
                 foreach ($link in $entry.Links) { $more += Get-MtWordParagraph -Runs (Get-MtWordLink -Url $link.Url -Text $link.Text -Relationship $Relationship -Size 17) }
-                $rows.Add(@((& $cell ($entry.Id -replace '^MP\.', '') -Size 16), (& $cell $entry.Title), (& $statusCell $entry -WithHow), (& $cell (& $severityText $entry) -Size 18), $found, $more))
+                $rows.Add(@((& $cell ($entry.Id -replace '^MP\.', '') -Size 16), (& $cell $entry.Title), (& $statusCell $entry), (& $cell (& $severityText $entry) -Size 18), $found, $more))
             }
             [void]$xml.Append((Get-MtWordTable -Header 'ID', 'What was checked', 'Status', 'Severity', 'What was found', 'Read more' -Row $rows.ToArray() -Width 1500, 2300, 1650, 1000, 4010, 2500))
         }
@@ -658,7 +709,7 @@ function Get-CopilotWordBody {
                 foreach ($match in [regex]::Matches($entry.Recommendation, "Maester's test (?<id>[A-Za-z0-9.]+?)\.(\s|$)")) {
                     $steps = @(Get-CopilotWordRemediation -Id $match.Groups['id'].Value -TestsPath $MaesterTestsPath | Select-Object -First 14)
                     if ($steps.Count -eq 0) { continue }
-                    $advice += Get-MtWordParagraph -Runs (Get-MtWordRun -Text "Steps, from Maester's test $($match.Groups['id'].Value):" -Bold -Size 18)
+                    $advice += Get-MtWordParagraph -Runs (Get-MtWordRun -Text 'Steps:' -Bold -Size 18)
                     $advice += ConvertTo-CopilotWordBlock -Markdown ($steps -join "`n") -Relationship $Relationship -Size 18
                 }
                 $more = ''
