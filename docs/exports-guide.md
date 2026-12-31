@@ -16,7 +16,7 @@ Who does this: the assessor, signed in with the assessment account, or an admini
 | # | Export | Role | Wait | Checks |
 | --- | --- | --- | --- | --- |
 | 1 | Site permissions across your organization: SharePoint, and OneDrive (two files) | SharePoint Administrator | First report: hours, up to five days | 4001, 4002, 4004 (SharePoint); 4005, 4007 (OneDrive) |
-| 2 | Shared with "Everyone except external users", and shared with "Everyone" (two files) | SharePoint Administrator and SharePoint Advanced Management Administrator | Needs export 1 to exist first | 4003, 4006 |
+| 2 | Sites and files shared via special SharePoint groups ("Everyone" and "Everyone except external users") | SharePoint Administrator and SharePoint Advanced Management Administrator | Needs export 1 to be finished first | 4003, 4006 |
 | 3 | Microsoft Copilot readiness report | Reports Reader or Global Reader | None; data is up to 72 hours old | 1003, 1004, 3001, 3002 |
 | 4 | Microsoft Copilot usage report | Reports Reader or Global Reader | None; data is up to 48 hours old | 1002, 6001, 6003, 6004 |
 | 5 | Copilot Chat usage report | Reports Reader or Global Reader | None | 6005 |
@@ -30,20 +30,26 @@ Needs a license in the tenant: SharePoint Advanced Management, or Microsoft 365 
 
 1. Open the SharePoint admin center and go to **Reports** > **Data access governance**.
 2. Select **Site permissions across your organization**.
-3. If no report is listed, create one for **SharePoint** and one for **OneDrive**. This adds a report to the tenant's SharePoint admin center and changes nothing else.
+3. If no report is listed, select **Create report**. The page says the report covers SharePoint sites and OneDrive accounts, holds data from up to 48 hours before it was generated, and can be run once every 30 days. This adds a report to the tenant's SharePoint admin center and changes nothing else.
 4. Wait until the report shows as ready. Microsoft states that the first report can take up to five days.
 5. Open each report and select **Download**. Save both .csv files in the folder.
 
 A report can be created again every 30 days. An older finished report can still be downloaded and used; the assessment shows the report's date.
 
-## 2. Shared with "Everyone except external users" and with "Everyone"
+## 2. Sites and files shared via special SharePoint groups
 
-Needs the same license as export 1, the SharePoint Advanced Management Administrator role (a Global Administrator assigns it), and export 1 generated at least once.
+This is a **snapshot report**, on the same page as export 1 and marked "New" there. Do not confuse it with the activity report named **Shared with 'Everyone except external users'** lower on the page: that one covers only the last 28 days, asks you to enable data collection, and is not read by the assessment.
+
+Needs the same license as export 1, the SharePoint Advanced Management Administrator role (a Global Administrator assigns it; the SharePoint Administrator role alone is not enough), and export 1 finished at least once.
 
 1. SharePoint admin center > **Reports** > **Data access governance**.
-2. Open the report on content shared with **Everyone except external users**, create it if none is listed, and select **Download** when it is ready.
-3. Do the same for the report on content shared with **Everyone**.
-4. Each download is a ZIP file. Unpack it and save the .csv file in the folder.
+2. Under **Snapshot reports**, at **Sites and files shared via special SharePoint groups**, select **View reports**.
+3. Create the report and select **Download** when it is ready.
+4. A download that arrives as a ZIP file: unpack it and save the .csv files in the folder.
+
+## The activity reports are not needed
+
+The two **Activity reports** on that page (**Sharing links**, and **Shared with 'Everyone except external users'**) show what was shared in the last 28 days. Opening one offers **Enable data collection**. The assessment reads neither, so leave them off unless the organization wants them for its own monitoring; enabling collection is a change to the tenant.
 
 ## 3. Microsoft Copilot readiness report
 
@@ -87,7 +93,7 @@ Step 4 of the run prints the folder and how many .csv files it holds. Without `-
 
 - The click paths for exports 3 and 4, the roles for export 6, and the license, role and timing rules for exports 1 and 2 were checked against Microsoft Learn on 2026-12-31 (links below).
 - Reports Reader and Global Reader for exports 3 to 5 are from Microsoft's "Before you begin" list for usage reports. One Microsoft article names the AI Administrator role for the Copilot reports.
-- The exact button names in the Data access governance pages were not checked against a live tenant on that date and can differ slightly.
+- The names on the Data access governance page (Snapshot reports, Activity reports, View reports, Create report, Enable data collection) are from screenshots of a live tenant on 2026-12-31. The steps inside export 2 after View reports were not seen.
 - No export from a tenant with Copilot licenses has been run through the assessment yet; the checks were tested with made-up sample files.
 
 ## Microsoft's documentation
