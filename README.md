@@ -107,6 +107,8 @@ A check that could not run, or that had no license to work on, is never shown as
 
 ### Tests that read exported reports
 
+Step by step, with the role each export needs, how long it takes and which checks read it: [docs/exports-guide.md](docs/exports-guide.md).
+
 Some checks read a file you export from a Microsoft admin center, because the data cannot be read during a run. Make a folder named `Evidence` in the folder you run from and save the exports there; any file name works.
 
 ```powershell

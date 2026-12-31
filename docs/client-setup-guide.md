@@ -19,6 +19,8 @@ This guide is for the administrator of the tenant that is being assessed. It tak
 
 ---
 
+Some checks also read reports exported from the admin centers. Those are not part of this setup; see [Exporting the reports the assessment reads](exports-guide.md). One of them can take up to five days to generate, so it is worth starting it on the first day.
+
 ## Step 1: Create the assessment account and assign its roles
 
 1. Open the [Microsoft Entra admin center](https://entra.microsoft.com) and go to **Entra ID > Users > New user > Create new user**.
